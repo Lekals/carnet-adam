@@ -129,6 +129,7 @@ svg.chart{width:100%;height:190px;display:block;margin-top:8px}
 .big3 .chip{padding:16px 4px;font-size:16px}
 input[type=time],input[type=text]{font:inherit;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:9px 12px;min-height:44px}
 input[type=text]{width:100%}
+.save:disabled{opacity:.45}
 .save{display:block;width:100%;margin-top:20px;padding:16px;border-radius:18px;background:var(--plum);color:var(--bg);font:600 20px Fredoka,sans-serif}
 .save.danger{background:#d6336c;color:#fff}
 .cancel{display:block;width:100%;margin-top:8px;padding:12px;font-weight:800;color:var(--mute)}
@@ -404,20 +405,22 @@ function openSein(){
 function openCouche(){
   S={t:'couche',off:0};
   sheet.innerHTML=head('couche','Couche changée')+`
+   <div class="big3" style="margin-top:14px">${Object.entries(KIND).map(([v,l])=>`<button class="chip" data-kind="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
    ${timeBlock()}
    <div class="lbl">Note (facultatif)</div><input type="text" id="note" maxlength="200" placeholder="Ex. selles jaunes, granuleuses" autocomplete="off">
    <div class="lbl">Photo (facultatif)</div>
    <div class="photoRow"><label class="photoBtn">📷 <span id="photoL">Prendre une photo</span><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label><img id="photoPrev" class="photoPrev" alt="" hidden></div>
-   <div class="lbl">Touchez le contenu pour enregistrer</div>
-   <div class="big3">${Object.entries(KIND).map(([v,l])=>`<button class="chip" data-kind="${v}">${l}</button>`).join('')}</div>
+   <button class="save" id="save" disabled>Choisissez d'abord pipi ou caca</button>
    <button class="cancel" id="cancel">Annuler</button>`;
   bindTime();
   let photo=null;
   $('photoIn').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;$('photoL').textContent='Préparation…';
     try{photo=await shrink(f);$('photoPrev').src=photo;$('photoPrev').hidden=false;$('photoL').textContent='Reprendre la photo'}catch{photo=null;$('photoL').textContent='Prendre une photo';showBanner("La photo n'a pas pu être lue.")}};
-  sheet.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const en={t:'couche',kind:b.dataset.kind,ts:tsFromSheet()};const n=$('note').value.trim();if(n)en.note=n;
+  let kind=null;const kb=[...sheet.querySelectorAll('[data-kind]')];
+  kb.forEach(b=>b.onclick=()=>{kind=b.dataset.kind;kb.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});$('save').disabled=false;$('save').textContent='Enregistrer'});
+  $('save').onclick=()=>{if(!kind)return;const en={t:'couche',kind,ts:tsFromSheet()};const n=$('note').value.trim();if(n)en.note=n;
     if(photo&&db){const pid=rid();en.photo=pid;db.collection('photos').doc(pid).set({data:photo,ts:en.ts}).catch(()=>showBanner("La photo n'a pas pu être enregistrée (la saisie, elle, l'est)."))}
-    close();addEntry(en)});
+    close();addEntry(en)};
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
