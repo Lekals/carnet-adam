@@ -126,6 +126,7 @@ svg.chart{width:100%;height:190px;display:block;margin-top:8px}
 .photoRow{display:flex;gap:10px;align-items:center}.photoBtn{min-height:44px;padding:8px 14px;border-radius:14px;background:var(--card);font-weight:800;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .photoPrev{width:56px;height:56px;border-radius:12px;object-fit:cover}.photoFull{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin-top:14px;background:var(--card)}
 #rdvView{padding-bottom:90px}
+body.rdvMode .actions,body.rdvMode .since,body.rdvMode .whoRow,body.rdvMode #remind{display:none!important}
 .fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:var(--plum);color:var(--bg);font:600 38px/1 Fredoka,sans-serif;box-shadow:0 6px 18px #0004;z-index:5;display:flex;align-items:center;justify-content:center}
 .rlist li button{flex-wrap:wrap}.rlist .rd{display:block;width:100%;color:var(--mute);font-weight:700}.rlist .past{opacity:.6}
 .rgrp{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 0}
@@ -200,12 +201,6 @@ input[type=text]{width:100%}
     <div class="card">
       <ul class="mlist rlist" id="rList"></ul>
     </div>
-    <div class="card">
-      <h3>Agenda Google partagé</h3>
-      <p class="sub" id="calInfo"></p>
-      <input type="text" id="calId" placeholder="ID de l'agenda Kemy's (…@group.calendar.google.com)" autocomplete="off">
-      <button class="save" id="calSave">Enregistrer l'agenda</button>
-    </div>
     <div class="links"><button class="pill" data-go="">Retour au journal</button></div>
     <button class="fab" id="rAdd" aria-label="Ajouter un rendez-vous">+</button>
   </section>
@@ -242,7 +237,7 @@ input[type=text]{width:100%}
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -572,8 +567,6 @@ function renderRdv(){
   const now=Date.now()-36e5,up=rdvs.filter(r=>r.ts>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>r.ts<now).sort((a,b)=>b.ts-a.ts);
   const li=r=>`<li><button data-r="${esc(r.id)}" class="${r.ts<now?'past':''}"><span>${esc(r.title)}</span><span>${r.photos?.length?'📷 ':''}${r.note?'📝 ':''}${r.gcal?'📅':''}</span><span class="rd">${esc(longDT(r.ts))}${r.place?' · '+esc(r.place):''}</span></button></li>`;
   $('rList').innerHTML=(up.length?up.map(li).join(''):`<li class="empty">${rLoaded||!db?'Aucun rendez-vous à venir. Touchez + pour en ajouter un.':'Chargement…'}</li>`)+(past.length?'<li class="rgrp">Passés</li>'+past.map(li).join(''):'');
-  $('calInfo').textContent=calId===window.DEFAULT_CAL_ID?"Les rendez-vous vont dans l'agenda Kemy's. Rien à faire.":calId?'Les rendez-vous seront proposés dans cet agenda.':"Collez l'identifiant de l'agenda Kemy's pour que les rendez-vous y aillent directement. Sans lui, Google Agenda vous laissera choisir l'agenda.";
-  if(document.activeElement!==$('calId'))$('calId').value=calId;
 }
 function openRdvForm(r){
   const t=r?new Date(r.ts):new Date(Date.now()+864e5);if(!r)t.setHours(10,0,0,0);
@@ -631,7 +624,6 @@ function openRdv(id){
 }
 $('rAdd').onclick=()=>openRdvForm(null);
 $('rList').onclick=e=>{const b=e.target.closest('[data-r]');if(b)openRdv(b.dataset.r)};
-$('calSave').onclick=()=>{const v=$('calId').value.trim();if(!db)return;calId=v;db.collection('settings').doc('app').set({calId:v},{merge:true}).then(()=>toast(v?'Agenda enregistré':'Agenda retiré',null)).catch(()=>showBanner("L'agenda n'a pas pu être enregistré."));renderRdv()};
 
 /* ---------- menu & routing ---------- */
 const menu=$('menu'),burger=$('burger');
@@ -641,7 +633,7 @@ document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;setMenu(false);const h=b.dataset.go;if(h)location.hash=h;else history.replaceState(null,'',location.pathname+location.search);route()});
 function route(){
   const h=location.hash.slice(1),g=h==='croissance',r=h==='rdv';
-  $('growthView').hidden=!g;$('rdvView').hidden=!r;$('dayView').hidden=g||r;$('daysView').hidden=true;
+  document.body.classList.toggle('rdvMode',r);$('growthView').hidden=!g;$('rdvView').hidden=!r;$('dayView').hidden=g||r;$('daysView').hidden=true;
   menu.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(g||r?h:'')));
   if(g)renderGrowth();else if(r)renderRdv();else render();scrollTo({top:0});
 }
