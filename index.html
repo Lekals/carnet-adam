@@ -147,7 +147,7 @@ input[type=text]{width:100%}
     <div class="since">
       <div><span>Dernier repas</span><b id="lastFeed">—</b><span id="lastFeedD"></span><span class="next" id="nextFeed"></span></div>
       <div><span>Dernière couche</span><b id="lastDiaper">—</b><span id="lastDiaperD"></span></div>
-      <div class="sleepNow" id="sleepNow" hidden><span>Adam dort depuis <b id="sleepFor"></b></span><button id="wakeB">Il est réveillé</button></div>
+      <div class="sleepNow" id="sleepNow" hidden><span>Bébé dort depuis <b id="sleepFor"></b></span><button id="wakeB">Il est réveillé</button></div>
     </div>
   </div>
 </header>
@@ -415,7 +415,7 @@ function wake(e){const k=keyOf(e.ts);write(k,{e:{[e.id]:{end:Date.now()}}});toas
 function openDodo(){
   const sl=ongoing();
   if(sl){
-    sheet.innerHTML=head('dodo','Sommeil')+`<div class="note">Adam dort depuis ${esc(dur(Date.now()-sl.ts))} (endormi à ${hm(sl.ts)})</div>
+    sheet.innerHTML=head('dodo','Sommeil')+`<div class="note">Bébé dort depuis ${esc(dur(Date.now()-sl.ts))} (endormi à ${hm(sl.ts)})</div>
      <button class="save" id="wk">Il est réveillé maintenant</button><button class="cancel" id="cancel">Annuler</button>`;
     $('wk').onclick=()=>{close();wake(sl)};$('cancel').onclick=close;scrim.classList.add('on');return;
   }
@@ -496,7 +496,7 @@ function renderSummary(){
   const max=Math.max(1,...rows.map(r=>r.ml));
   $('bBars').innerHTML=act.length?rows.map(r=>`<div class="bar"><span>${esc(fromKey(r.k).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}))}</span><i style="width:${r.ml/max*100}%"></i><em>${r.ml} mL</em></div>`).join(''):'';
   const w=growth.filter(g=>g.kg).at(-1);
-  sumText=act.length?[`Adam — bilan des 7 derniers jours (${act.length} jours renseignés)`,`• Lait en biberon : ${Math.round(avg('ml'))} mL/jour en moyenne (${fr(avg('bib'),1)} biberons/jour)`,`• Tétées : ${fr(avg('sein'),1)} par jour`,`• Couches : ${fr(avg('couche'),1)} par jour, dont ${fr(avg('caca'),1)} avec selles`,`• Sommeil noté : ${dur(avg('sleep'))} par jour en moyenne`,`• Vitamine D notée ${act.filter(r=>r.vitd).length} jour(s) sur ${act.length}`,w?`• Dernier poids : ${fr(w.kg,3)} kg le ${shortDay(w.ts)}`:''].filter(Boolean).join('\n'):'';
+  sumText=act.length?[`Bébé — bilan des 7 derniers jours (${act.length} jours renseignés)`,`• Lait en biberon : ${Math.round(avg('ml'))} mL/jour en moyenne (${fr(avg('bib'),1)} biberons/jour)`,`• Tétées : ${fr(avg('sein'),1)} par jour`,`• Couches : ${fr(avg('couche'),1)} par jour, dont ${fr(avg('caca'),1)} avec selles`,`• Sommeil noté : ${dur(avg('sleep'))} par jour en moyenne`,`• Vitamine D notée ${act.filter(r=>r.vitd).length} jour(s) sur ${act.length}`,w?`• Dernier poids : ${fr(w.kg,3)} kg le ${shortDay(w.ts)}`:''].filter(Boolean).join('\n'):'';
   $('bCopy').hidden=!act.length;
 }
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(sumText);toast('Résumé copié',null)}catch{toast('Copie impossible ici',null)}};
