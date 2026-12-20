@@ -125,6 +125,13 @@ svg.chart{width:100%;height:190px;display:block;margin-top:8px}
 .stepper output small{font-size:20px}
 .photoRow{display:flex;gap:10px;align-items:center}.photoBtn{min-height:44px;padding:8px 14px;border-radius:14px;background:var(--card);font-weight:800;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .photoPrev{width:56px;height:56px;border-radius:12px;object-fit:cover}.photoFull{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin-top:14px;background:var(--card)}
+#rdvView{padding-bottom:90px}
+.fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:var(--plum);color:var(--bg);font:600 38px/1 Fredoka,sans-serif;box-shadow:0 6px 18px #0004;z-index:5;display:flex;align-items:center;justify-content:center}
+.rlist li button{flex-wrap:wrap}.rlist .rd{display:block;width:100%;color:var(--mute);font-weight:700}.rlist .past{opacity:.6}
+.rgrp{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 0}
+textarea{font:inherit;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:9px 12px;width:100%;min-height:80px;resize:vertical}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.pgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--card)}
+.gcal{display:block;text-align:center;text-decoration:none;margin-top:14px;padding:14px;border-radius:18px;background:var(--sky);color:var(--skyInk);font-weight:800}
 .big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .big3 .chip{padding:16px 4px;font-size:16px}
 input[type=time],input[type=text]{font:inherit;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:9px 12px;min-height:44px}
@@ -145,7 +152,7 @@ input[type=text]{width:100%}
 <header>
   <div class="wrap">
     <div class="top"><h1>Baby Note</h1><button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
-    <div class="menuScrim" id="menuScrim" hidden></div><nav class="menu" id="menu" hidden><button data-go=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Journal du jour</button><button data-go="croissance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Croissance et bilan</button></nav>
+    <div class="menuScrim" id="menuScrim" hidden></div><nav class="menu" id="menu" hidden><button data-go=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Journal du jour</button><button data-go="croissance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Croissance et bilan</button><button data-go="rdv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Rendez-vous</button></nav>
     <div class="whoRow">Qui saisit ?<div class="who" id="who" role="group" aria-label="Qui saisit ?"><button data-p="Karim">Karim</button><button data-p="Emy">Emy</button></div></div>
     <div class="since">
       <div><span>Dernier repas</span><b id="lastFeed">—</b><span id="lastFeedD"></span><span class="next" id="nextFeed"></span></div>
@@ -186,6 +193,21 @@ input[type=text]{width:100%}
     <div class="daynav"><button class="round" id="back" aria-label="Retour">‹</button><h2>Tous les jours</h2><span style="width:44px"></span></div>
     <ul class="days" id="days"></ul>
     <div class="links"><button class="pill" id="back2">Retour au journal</button></div>
+  </section>
+
+  <section id="rdvView" hidden>
+    <div class="daynav"><h2 style="text-align:left">Rendez-vous</h2></div>
+    <div class="card">
+      <ul class="mlist rlist" id="rList"></ul>
+    </div>
+    <div class="card">
+      <h3>Agenda Google partagé</h3>
+      <p class="sub" id="calInfo"></p>
+      <input type="text" id="calId" placeholder="ID de l'agenda Kemy's (…@group.calendar.google.com)" autocomplete="off">
+      <button class="save" id="calSave">Enregistrer l'agenda</button>
+    </div>
+    <div class="links"><button class="pill" data-go="">Retour au journal</button></div>
+    <button class="fab" id="rAdd" aria-label="Ajouter un rendez-vous">+</button>
   </section>
 
   <section id="growthView" hidden>
@@ -537,6 +559,80 @@ $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g
   $('cancel').onclick=close;scrim.classList.add('on')};
 new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('chart'));
 
+/* ---------- rendez-vous ---------- */
+let rdvs=[],rLoaded=false,calId='';
+const longDT=ts=>{const s=new Date(ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)+' à '+hm(ts)};
+const gStamp=ts=>{const d=new Date(ts);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
+function gcalUrl(r){
+  const u=new URLSearchParams({action:'TEMPLATE',text:r.title,dates:gStamp(r.ts)+'/'+gStamp(r.ts+(r.dur||30)*6e4),ctz:'Europe/Paris'});
+  const det=[r.note,'Noté dans Baby Note'].filter(Boolean).join('\n\n');u.set('details',det);if(r.place)u.set('location',r.place);if(calId)u.set('src',calId);
+  return 'https://calendar.google.com/calendar/render?'+u.toString();
+}
+function renderRdv(){
+  const now=Date.now()-36e5,up=rdvs.filter(r=>r.ts>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>r.ts<now).sort((a,b)=>b.ts-a.ts);
+  const li=r=>`<li><button data-r="${esc(r.id)}" class="${r.ts<now?'past':''}"><span>${esc(r.title)}</span><span>${r.photos?.length?'📷 ':''}${r.note?'📝 ':''}${r.gcal?'📅':''}</span><span class="rd">${esc(longDT(r.ts))}${r.place?' · '+esc(r.place):''}</span></button></li>`;
+  $('rList').innerHTML=(up.length?up.map(li).join(''):`<li class="empty">${rLoaded||!db?'Aucun rendez-vous à venir. Touchez + pour en ajouter un.':'Chargement…'}</li>`)+(past.length?'<li class="rgrp">Passés</li>'+past.map(li).join(''):'');
+  $('calInfo').textContent=calId?'Les rendez-vous seront proposés dans cet agenda.':"Collez l'identifiant de l'agenda Kemy's pour que les rendez-vous y aillent directement. Sans lui, Google Agenda vous laissera choisir l'agenda.";
+  if(document.activeElement!==$('calId'))$('calId').value=calId;
+}
+function openRdvForm(r){
+  const t=r?new Date(r.ts):new Date(Date.now()+864e5);if(!r)t.setHours(10,0,0,0);
+  let dur=r?.dur||30;
+  sheet.innerHTML=`<h3>${r?'Modifier le rendez-vous':'Nouveau rendez-vous'}</h3>
+   <div class="lbl">Quoi ?</div><input type="text" id="rT" maxlength="120" placeholder="Ex. Pédiatre, visite du 1er mois" value="${esc(r?.title||'')}" autocomplete="off">
+   <div class="lbl">Quand ?</div><div class="photoRow"><input type="date" id="rD" value="${keyOf(t)}" style="flex:1;background:var(--card)"><input type="time" id="rH" value="${hm(t)}"></div>
+   <div class="lbl">Durée</div><div class="big3">${[[30,'30 min'],[60,'1 h'],[120,'2 h']].map(([v,l])=>`<button class="chip${v===dur?' on':''}" data-dur="${v}">${l}</button>`).join('')}</div>
+   <div class="lbl">Lieu (facultatif)</div><input type="text" id="rP" maxlength="140" placeholder="Ex. Cabinet Dr Martin, PMI" value="${esc(r?.place||'')}" autocomplete="off">
+   ${r?'':'<div class="lbl">Note (facultatif)</div><textarea id="rN" maxlength="1000" placeholder="Questions à poser, papiers à apporter…"></textarea>'}
+   <button class="save" id="save">Enregistrer</button><button class="cancel" id="cancel">Annuler</button>`;
+  sheet.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{dur=+b.dataset.dur;sheet.querySelectorAll('[data-dur]').forEach(x=>x.classList.toggle('on',x===b))});
+  $('cancel').onclick=close;
+  $('save').onclick=async()=>{
+    const title=$('rT').value.trim();if(!title){$('rT').focus();return}
+    const d=$('rD').value,h=$('rH').value||'10:00';if(!d){$('rD').focus();return}
+    const [y,m,dd]=d.split('-').map(Number),[hh,mm]=h.split(':').map(Number);const ts=new Date(y,m-1,dd,hh,mm).getTime();
+    if(!db){showBanner('Ouvrez le carnet avec le lien secret partagé par Karim.');close();return}
+    const doc={title,ts,dur,place:$('rP').value.trim()};
+    const id=r?.id||rid();
+    if(!r){doc.parent=parent;doc.created=Date.now();doc.photos=[];const n=$('rN').value.trim();if(n)doc.note=n}
+    else if(r.gcal&&(r.ts!==ts||r.dur!==dur||r.title!==title))doc.gcal=false;
+    db.collection('rdv').doc(id).set(doc,{merge:true}).catch(()=>showBanner("Le rendez-vous n'a pas pu être enregistré."));
+    const merged={...(r||{}),...doc,id};const i=rdvs.findIndex(x=>x.id===id);if(i<0)rdvs.push(merged);else rdvs[i]=merged;renderRdv();
+    openRdv(id);
+  };
+  scrim.classList.add('on');if(!r)setTimeout(()=>$('rT').focus(),250);
+}
+function openRdv(id){
+  const r=rdvs.find(x=>x.id===id);if(!r)return close();
+  sheet.innerHTML=`<h3>${esc(r.title)}</h3>
+   <p style="margin:0;color:var(--mute);font-weight:700">${esc(longDT(r.ts))} · ${r.dur>=60?(r.dur/60)+' h':(r.dur||30)+' min'}${r.place?'<br>'+esc(r.place):''}</p>
+   <a class="gcal" id="gc" href="${esc(gcalUrl(r))}" target="_blank" rel="noopener">📅 ${r.gcal?"Déjà ajouté · l'ajouter à nouveau":"Ajouter à l'agenda Kemy's"}</a>
+   <div class="lbl">Note</div><textarea id="rN" maxlength="2000" placeholder="Questions, réponses du médecin, ordonnance…">${esc(r.note||'')}</textarea>
+   <div class="lbl">Photos</div>
+   <div class="photoRow"><label class="photoBtn">📷 <span id="photoL">Ajouter une photo</span><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label></div>
+   <div class="pgrid" id="pg">${(r.photos||[]).map(p=>`<img data-p="${esc(p)}" alt="Photo du rendez-vous">`).join('')}</div>
+   <button class="save" id="save">Enregistrer la note</button>
+   <div class="photoRow" style="margin-top:8px"><button class="cancel" id="edit">Modifier</button><button class="cancel" id="del" style="color:var(--rosey,#c0395f)">Supprimer</button></div>
+   <button class="cancel" id="cancel">Fermer</button>`;
+  sheet.querySelectorAll('#pg img').forEach(im=>db?.collection('photos').doc(im.dataset.p).get().then(s=>{if(s.exists)im.src=s.data().data}).catch(()=>{}));
+  $('pg').onclick=e=>{const im=e.target.closest('img');if(!im?.src)return;const v=document.createElement('div');v.className='scrim on';v.style.cssText='display:flex;align-items:center;z-index:20';v.innerHTML=`<img src="${im.src}" style="max-width:100%;max-height:100%">`;v.onclick=()=>v.remove();document.body.append(v)};
+  $('gc').onclick=()=>{if(!r.gcal){r.gcal=true;db?.collection('rdv').doc(id).set({gcal:true},{merge:true}).catch(()=>{});renderRdv()}};
+  $('photoIn').onchange=async e=>{const f=e.target.files?.[0];if(!f||!db)return;$('photoL').textContent='Envoi…';
+    try{const data=await shrink(f),pid=rid();await db.collection('photos').doc(pid).set({data,ts:Date.now()});
+      await db.collection('rdv').doc(id).set({photos:firebase.firestore.FieldValue.arrayUnion(pid)},{merge:true});
+      r.photos=[...(r.photos||[]),pid];const im=document.createElement('img');im.src=data;im.dataset.p=pid;$('pg').append(im);toast('Photo ajoutée',null);renderRdv()}
+    catch{showBanner("La photo n'a pas pu être enregistrée.")}
+    $('photoL').textContent='Ajouter une photo';e.target.value=''};
+  $('save').onclick=()=>{const n=$('rN').value.trim();r.note=n;db?.collection('rdv').doc(id).set({note:n},{merge:true}).then(()=>toast('Note enregistrée',null)).catch(()=>showBanner("La note n'a pas pu être enregistrée."));renderRdv()};
+  $('edit').onclick=()=>openRdvForm(r);
+  $('del').onclick=()=>{close();const {id:_,...data}=r;rdvs=rdvs.filter(x=>x.id!==id);renderRdv();db?.collection('rdv').doc(id).delete().then(()=>toast('Rendez-vous supprimé',()=>db.collection('rdv').doc(id).set(data))).catch(()=>showBanner("La suppression n'a pas abouti."))};
+  $('cancel').onclick=close;
+  scrim.classList.add('on');
+}
+$('rAdd').onclick=()=>openRdvForm(null);
+$('rList').onclick=e=>{const b=e.target.closest('[data-r]');if(b)openRdv(b.dataset.r)};
+$('calSave').onclick=()=>{const v=$('calId').value.trim();if(!db)return;calId=v;db.collection('settings').doc('app').set({calId:v},{merge:true}).then(()=>toast(v?'Agenda enregistré':'Agenda retiré',null)).catch(()=>showBanner("L'agenda n'a pas pu être enregistré."));renderRdv()};
+
 /* ---------- menu & routing ---------- */
 const menu=$('menu'),burger=$('burger');
 const setMenu=on=>{menu.hidden=!on;$('menuScrim').hidden=!on;burger.setAttribute('aria-expanded',on)};
@@ -544,10 +640,10 @@ burger.onclick=e=>{e.stopPropagation();setMenu(menu.hidden)};
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target)&&e.target!==burger)setMenu(false)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;setMenu(false);const h=b.dataset.go;if(h)location.hash=h;else history.replaceState(null,'',location.pathname+location.search);route()});
 function route(){
-  const g=location.hash==='#croissance';
-  $('growthView').hidden=!g;$('dayView').hidden=g;$('daysView').hidden=true;
-  menu.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',(b.dataset.go==='croissance')===g));
-  if(g)renderGrowth();else render();scrollTo({top:0});
+  const h=location.hash.slice(1),g=h==='croissance',r=h==='rdv';
+  $('growthView').hidden=!g;$('rdvView').hidden=!r;$('dayView').hidden=g||r;$('daysView').hidden=true;
+  menu.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===(g||r?h:'')));
+  if(g)renderGrowth();else if(r)renderRdv();else render();scrollTo({top:0});
 }
 addEventListener('hashchange',route);
 
@@ -618,6 +714,8 @@ route();
     if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);if($('banner').textContent.startsWith('Le carnet'))showBanner('')}
     render();
   },err=>{loaded=true;clearTimeout(timer);showBanner('Le carnet est momentanément indisponible. Rechargez la page plus tard.');render()});
+  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache)rLoaded=true;if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
+  db.collection('settings').doc('app').onSnapshot(s=>{calId=s.data()?.calId||'';if(!$('rdvView').hidden)renderRdv()},()=>{});
   db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
 })();
 }
