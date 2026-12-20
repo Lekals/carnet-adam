@@ -132,7 +132,7 @@ body.rdvMode .actions,body.rdvMode .since,body.rdvMode .whoRow,body.rdvMode #rem
 .rgrp{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 0}
 textarea{font:inherit;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:9px 12px;width:100%;min-height:80px;resize:vertical}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.pgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--card)}
-.gcal{display:block;text-align:center;text-decoration:none;margin-top:14px;padding:14px;border-radius:18px;background:var(--sky);color:var(--skyInk);font-weight:800}
+.gcal{display:block;width:100%;text-align:center;margin-top:14px;padding:12px;border-radius:18px;background:var(--sky);color:var(--skyInk);font-weight:800}
 .big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .big3 .chip{padding:16px 4px;font-size:16px}
 input[type=time],input[type=text]{font:inherit;font-size:16px;font-weight:700;background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:14px;padding:9px 12px;min-height:44px}
@@ -237,7 +237,7 @@ input[type=text]{width:100%}
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -555,13 +555,26 @@ $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g
 new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('chart'));
 
 /* ---------- rendez-vous ---------- */
-let rdvs=[],rLoaded=false,calId=window.DEFAULT_CAL_ID||'';
+let rdvs=[],rLoaded=false;
 const longDT=ts=>{const s=new Date(ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)+' à '+hm(ts)};
 const gStamp=ts=>{const d=new Date(ts);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
-function gcalUrl(r){
-  const u=new URLSearchParams({action:'TEMPLATE',text:r.title,dates:gStamp(r.ts)+'/'+gStamp(r.ts+(r.dur||30)*6e4),ctz:'Europe/Paris'});
-  const det=[r.note,'Noté dans Baby Note'].filter(Boolean).join('\n\n');u.set('details',det);if(r.place)u.set('location',r.place);if(calId)u.set('src',calId);
-  return 'https://calendar.google.com/calendar/render?'+u.toString();
+const syncing=new Set(),tried=new Set();
+const gsText=r=>!window.GCAL_SCRIPT_URL?"📅 Agenda pas encore relié":syncing.has(r.id)?"⏳ Envoi vers l'agenda Kemy's…":r.gcal?"📅 Dans l'agenda Kemy's":"⚠️ Pas encore dans l'agenda · toucher pour réessayer";
+function paintGs(r){const b=$('gs');if(b&&b.dataset.id===r.id){b.textContent=gsText(r);b.disabled=!!(r.gcal||syncing.has(r.id)||!window.GCAL_SCRIPT_URL)}}
+async function gSync(r,action='upsert'){
+  const url=window.GCAL_SCRIPT_URL;if(!url||!carnetCode||syncing.has(r.id))return false;
+  syncing.add(r.id);paintGs(r);let ok=false;
+  try{
+    const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:carnetCode,action,eventId:r.eventId||'',title:r.title,start:r.ts,end:r.ts+(r.dur||30)*6e4,place:r.place||'',note:r.note||''})});
+    const o=await res.json();if(!o.ok)throw new Error(o.error||'ko');ok=true;
+    if(action!=='delete'){r.eventId=o.eventId;r.gcal=true;db?.collection('rdv').doc(r.id).set({eventId:o.eventId,gcal:true},{merge:true}).catch(()=>{})}
+  }catch{if(action==='delete')showBanner("Le rendez-vous n'a pas pu être retiré de l'agenda Google.")}
+  syncing.delete(r.id);if(action!=='delete'){paintGs(r);if(!$('rdvView').hidden)renderRdv()}
+  return ok;
+}
+function autoSync(){
+  const now=Date.now();
+  rdvs.forEach(r=>{if(!r.gcal&&r.ts>now-864e5&&!tried.has(r.id)&&now-(r.upd||r.created||0)>12e4){tried.add(r.id);gSync(r)}});
 }
 function renderRdv(){
   const now=Date.now()-36e5,up=rdvs.filter(r=>r.ts>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>r.ts<now).sort((a,b)=>b.ts-a.ts);
@@ -576,7 +589,6 @@ function openRdvForm(r){
    <div class="lbl">Quand ?</div><div class="photoRow"><input type="date" id="rD" value="${keyOf(t)}" style="flex:1;background:var(--card)"><input type="time" id="rH" value="${hm(t)}"></div>
    <div class="lbl">Durée</div><div class="big3">${[[30,'30 min'],[60,'1 h'],[120,'2 h']].map(([v,l])=>`<button class="chip${v===dur?' on':''}" data-dur="${v}">${l}</button>`).join('')}</div>
    <div class="lbl">Lieu (facultatif)</div><input type="text" id="rP" maxlength="140" placeholder="Ex. Cabinet Dr Martin, PMI" value="${esc(r?.place||'')}" autocomplete="off">
-   ${r?'':'<div class="lbl">Note (facultatif)</div><textarea id="rN" maxlength="1000" placeholder="Questions à poser, papiers à apporter…"></textarea>'}
    <button class="save" id="save">Enregistrer</button><button class="cancel" id="cancel">Annuler</button>`;
   sheet.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{dur=+b.dataset.dur;sheet.querySelectorAll('[data-dur]').forEach(x=>x.classList.toggle('on',x===b))});
   $('cancel').onclick=close;
@@ -585,13 +597,12 @@ function openRdvForm(r){
     const d=$('rD').value,h=$('rH').value||'10:00';if(!d){$('rD').focus();return}
     const [y,m,dd]=d.split('-').map(Number),[hh,mm]=h.split(':').map(Number);const ts=new Date(y,m-1,dd,hh,mm).getTime();
     if(!db){showBanner('Ouvrez le carnet avec le lien secret partagé par Karim.');close();return}
-    const doc={title,ts,dur,place:$('rP').value.trim()};
+    const doc={title,ts,dur,place:$('rP').value.trim(),upd:Date.now(),gcal:false};
     const id=r?.id||rid();
-    if(!r){doc.parent=parent;doc.created=Date.now();doc.photos=[];const n=$('rN').value.trim();if(n)doc.note=n}
-    else if(r.gcal&&(r.ts!==ts||r.dur!==dur||r.title!==title))doc.gcal=false;
+    if(!r){doc.parent=parent;doc.created=Date.now();doc.photos=[]}
     db.collection('rdv').doc(id).set(doc,{merge:true}).catch(()=>showBanner("Le rendez-vous n'a pas pu être enregistré."));
     const merged={...(r||{}),...doc,id};const i=rdvs.findIndex(x=>x.id===id);if(i<0)rdvs.push(merged);else rdvs[i]=merged;renderRdv();
-    openRdv(id);
+    close();toast(r?'Rendez-vous modifié':'Rendez-vous ajouté',null);gSync(merged);
   };
   scrim.classList.add('on');if(!r)setTimeout(()=>$('rT').focus(),250);
 }
@@ -599,7 +610,7 @@ function openRdv(id){
   const r=rdvs.find(x=>x.id===id);if(!r)return close();
   sheet.innerHTML=`<h3>${esc(r.title)}</h3>
    <p style="margin:0;color:var(--mute);font-weight:700">${esc(longDT(r.ts))} · ${r.dur>=60?(r.dur/60)+' h':(r.dur||30)+' min'}${r.place?'<br>'+esc(r.place):''}</p>
-   <a class="gcal" id="gc" href="${esc(gcalUrl(r))}" target="_blank" rel="noopener">📅 ${r.gcal?"Déjà ajouté · l'ajouter à nouveau":"Ajouter à l'agenda Kemy's"}</a>
+   <button class="gcal" id="gs" data-id="${esc(r.id)}"></button>
    <div class="lbl">Note</div><textarea id="rN" maxlength="2000" placeholder="Questions, réponses du médecin, ordonnance…">${esc(r.note||'')}</textarea>
    <div class="lbl">Photos</div>
    <div class="photoRow"><label class="photoBtn">📷 <span id="photoL">Ajouter une photo</span><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label></div>
@@ -609,16 +620,17 @@ function openRdv(id){
    <button class="cancel" id="cancel">Fermer</button>`;
   sheet.querySelectorAll('#pg img').forEach(im=>db?.collection('photos').doc(im.dataset.p).get().then(s=>{if(s.exists)im.src=s.data().data}).catch(()=>{}));
   $('pg').onclick=e=>{const im=e.target.closest('img');if(!im?.src)return;const v=document.createElement('div');v.className='scrim on';v.style.cssText='display:flex;align-items:center;z-index:20';v.innerHTML=`<img src="${im.src}" style="max-width:100%;max-height:100%">`;v.onclick=()=>v.remove();document.body.append(v)};
-  $('gc').onclick=()=>{if(!r.gcal){r.gcal=true;db?.collection('rdv').doc(id).set({gcal:true},{merge:true}).catch(()=>{});renderRdv()}};
+  paintGs(r);$('gs').onclick=()=>gSync(r);
   $('photoIn').onchange=async e=>{const f=e.target.files?.[0];if(!f||!db)return;$('photoL').textContent='Envoi…';
     try{const data=await shrink(f),pid=rid();await db.collection('photos').doc(pid).set({data,ts:Date.now()});
       await db.collection('rdv').doc(id).set({photos:firebase.firestore.FieldValue.arrayUnion(pid)},{merge:true});
       r.photos=[...(r.photos||[]),pid];const im=document.createElement('img');im.src=data;im.dataset.p=pid;$('pg').append(im);toast('Photo ajoutée',null);renderRdv()}
     catch{showBanner("La photo n'a pas pu être enregistrée.")}
     $('photoL').textContent='Ajouter une photo';e.target.value=''};
-  $('save').onclick=()=>{const n=$('rN').value.trim();r.note=n;db?.collection('rdv').doc(id).set({note:n},{merge:true}).then(()=>toast('Note enregistrée',null)).catch(()=>showBanner("La note n'a pas pu être enregistrée."));renderRdv()};
+  $('save').onclick=()=>{const n=$('rN').value.trim();r.note=n;if(r.gcal)gSync(r);db?.collection('rdv').doc(id).set({note:n},{merge:true}).then(()=>toast('Note enregistrée',null)).catch(()=>showBanner("La note n'a pas pu être enregistrée."));renderRdv()};
   $('edit').onclick=()=>openRdvForm(r);
-  $('del').onclick=()=>{close();const {id:_,...data}=r;rdvs=rdvs.filter(x=>x.id!==id);renderRdv();db?.collection('rdv').doc(id).delete().then(()=>toast('Rendez-vous supprimé',()=>db.collection('rdv').doc(id).set(data))).catch(()=>showBanner("La suppression n'a pas abouti."))};
+  $('del').onclick=()=>{close();const {id:_,eventId:__,...data}=r;rdvs=rdvs.filter(x=>x.id!==id);renderRdv();if(r.eventId)gSync(r,'delete');
+    db?.collection('rdv').doc(id).delete().then(()=>toast('Rendez-vous supprimé',()=>{const back={...data,gcal:false,upd:Date.now()};db.collection('rdv').doc(id).set(back).then(()=>gSync({...back,id}))})).catch(()=>showBanner("La suppression n'a pas abouti."))};
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
@@ -669,6 +681,7 @@ async function ensureDay(k){
   try{const s=await db.doc('days/'+k).get();if(s.exists&&!days[k]){days[k]=s.data();render()}}catch{}
 }
 /* ---------- base partagée (Firebase), accès par code secret ---------- */
+let carnetCode='';
 async function openDb(){
   const h=new URLSearchParams(location.hash.slice(1));let code=h.get('k');let imp=h.get('import');
   try{if(code)localStorage.setItem('carnet-code',code);else code=localStorage.getItem('carnet-code')}catch{}
@@ -678,7 +691,7 @@ async function openDb(){
   firebase.initializeApp(window.FIREBASE_CONFIG);
   const fs=firebase.firestore();
   try{await fs.enablePersistence({synchronizeTabs:true})}catch{}
-  const root='carnets/'+code+'/';
+  carnetCode=code;const root='carnets/'+code+'/';
   const d={doc:p=>fs.doc(root+p),collection:p=>fs.collection(root+p)};
   if(imp)importOld(d,imp);
   return d;
@@ -706,8 +719,7 @@ route();
     if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);if($('banner').textContent.startsWith('Le carnet'))showBanner('')}
     render();
   },err=>{loaded=true;clearTimeout(timer);showBanner('Le carnet est momentanément indisponible. Rechargez la page plus tard.');render()});
-  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache)rLoaded=true;if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
-  db.collection('settings').doc('app').onSnapshot(s=>{calId=s.data()?.calId||window.DEFAULT_CAL_ID||'';if(!$('rdvView').hidden)renderRdv()},()=>{});
+  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache){rLoaded=true;autoSync()}if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
   db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
 })();
 }
