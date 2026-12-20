@@ -201,6 +201,8 @@ input[type=text]{width:100%}
     <div class="card">
       <ul class="mlist rlist" id="rList"></ul>
     </div>
+    <div class="links"><button class="pill" id="rArch" hidden></button></div>
+    <div class="card" id="rPastC" hidden><h3>Archives</h3><ul class="mlist rlist" id="rPast"></ul></div>
     <div class="links"><button class="pill" data-go="">Retour au journal</button></div>
     <button class="fab" id="rAdd" aria-label="Ajouter un rendez-vous">+</button>
   </section>
@@ -555,7 +557,7 @@ $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g
 new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('chart'));
 
 /* ---------- rendez-vous ---------- */
-let rdvs=[],rLoaded=false;
+let rdvs=[],rLoaded=false,showArch=false;
 const longDT=ts=>{const s=new Date(ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)+' à '+hm(ts)};
 const gStamp=ts=>{const d=new Date(ts);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
 const syncing=new Set(),tried=new Set();
@@ -577,9 +579,11 @@ function autoSync(){
   rdvs.forEach(r=>{if(!r.gcal&&r.ts>now-864e5&&!tried.has(r.id)&&now-(r.upd||r.created||0)>12e4){tried.add(r.id);gSync(r)}});
 }
 function renderRdv(){
-  const now=Date.now()-36e5,up=rdvs.filter(r=>r.ts>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>r.ts<now).sort((a,b)=>b.ts-a.ts);
-  const li=r=>`<li><button data-r="${esc(r.id)}" class="${r.ts<now?'past':''}"><span>${esc(r.title)}</span><span>${r.photos?.length?'📷 ':''}${r.note?'📝 ':''}${r.gcal?'📅':''}</span><span class="rd">${esc(longDT(r.ts))}${r.place?' · '+esc(r.place):''}</span></button></li>`;
-  $('rList').innerHTML=(up.length?up.map(li).join(''):`<li class="empty">${rLoaded||!db?'Aucun rendez-vous à venir. Touchez + pour en ajouter un.':'Chargement…'}</li>`)+(past.length?'<li class="rgrp">Passés</li>'+past.map(li).join(''):'');
+  const now=Date.now(),endOf=r=>r.ts+(r.dur||30)*6e4,up=rdvs.filter(r=>endOf(r)>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>endOf(r)<now).sort((a,b)=>b.ts-a.ts);
+  const li=r=>`<li><button data-r="${esc(r.id)}" class="${endOf(r)<now?'past':''}"><span>${esc(r.title)}</span><span>${r.photos?.length?'📷 ':''}${r.note?'📝 ':''}${r.gcal?'📅':''}</span><span class="rd">${esc(longDT(r.ts))}${r.place?' · '+esc(r.place):''}</span></button></li>`;
+  $('rList').innerHTML=(up.length?up.map(li).join(''):`<li class="empty">${rLoaded||!db?'Aucun rendez-vous à venir. Touchez + pour en ajouter un.':'Chargement…'}</li>`);
+  $('rArch').hidden=!past.length;$('rArch').textContent=(showArch?'Masquer les archives':'Rendez-vous archivés')+' ('+past.length+')';
+  $('rPastC').hidden=!showArch||!past.length;$('rPast').innerHTML=past.map(li).join('');
 }
 function openRdvForm(r){
   const t=r?new Date(r.ts):new Date(Date.now()+864e5);if(!r)t.setHours(10,0,0,0);
@@ -635,7 +639,8 @@ function openRdv(id){
   scrim.classList.add('on');
 }
 $('rAdd').onclick=()=>openRdvForm(null);
-$('rList').onclick=e=>{const b=e.target.closest('[data-r]');if(b)openRdv(b.dataset.r)};
+$('rArch').onclick=()=>{showArch=!showArch;renderRdv();if(showArch)$('rPastC').scrollIntoView({behavior:'smooth'})};
+$('rPast').onclick=$('rList').onclick=e=>{const b=e.target.closest('[data-r]');if(b)openRdv(b.dataset.r)};
 
 /* ---------- menu & routing ---------- */
 const menu=$('menu'),burger=$('burger');
