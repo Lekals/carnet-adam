@@ -560,7 +560,7 @@ $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g
 new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('chart'));
 
 /* ---------- rendez-vous ---------- */
-let rdvs=[],rLoaded=false,calId='';
+let rdvs=[],rLoaded=false,calId=window.DEFAULT_CAL_ID||'';
 const longDT=ts=>{const s=new Date(ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)+' à '+hm(ts)};
 const gStamp=ts=>{const d=new Date(ts);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
 function gcalUrl(r){
@@ -572,7 +572,7 @@ function renderRdv(){
   const now=Date.now()-36e5,up=rdvs.filter(r=>r.ts>=now).sort((a,b)=>a.ts-b.ts),past=rdvs.filter(r=>r.ts<now).sort((a,b)=>b.ts-a.ts);
   const li=r=>`<li><button data-r="${esc(r.id)}" class="${r.ts<now?'past':''}"><span>${esc(r.title)}</span><span>${r.photos?.length?'📷 ':''}${r.note?'📝 ':''}${r.gcal?'📅':''}</span><span class="rd">${esc(longDT(r.ts))}${r.place?' · '+esc(r.place):''}</span></button></li>`;
   $('rList').innerHTML=(up.length?up.map(li).join(''):`<li class="empty">${rLoaded||!db?'Aucun rendez-vous à venir. Touchez + pour en ajouter un.':'Chargement…'}</li>`)+(past.length?'<li class="rgrp">Passés</li>'+past.map(li).join(''):'');
-  $('calInfo').textContent=calId?'Les rendez-vous seront proposés dans cet agenda.':"Collez l'identifiant de l'agenda Kemy's pour que les rendez-vous y aillent directement. Sans lui, Google Agenda vous laissera choisir l'agenda.";
+  $('calInfo').textContent=calId===window.DEFAULT_CAL_ID?"Les rendez-vous vont dans l'agenda Kemy's. Rien à faire.":calId?'Les rendez-vous seront proposés dans cet agenda.':"Collez l'identifiant de l'agenda Kemy's pour que les rendez-vous y aillent directement. Sans lui, Google Agenda vous laissera choisir l'agenda.";
   if(document.activeElement!==$('calId'))$('calId').value=calId;
 }
 function openRdvForm(r){
@@ -715,7 +715,7 @@ route();
     render();
   },err=>{loaded=true;clearTimeout(timer);showBanner('Le carnet est momentanément indisponible. Rechargez la page plus tard.');render()});
   db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache)rLoaded=true;if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
-  db.collection('settings').doc('app').onSnapshot(s=>{calId=s.data()?.calId||'';if(!$('rdvView').hidden)renderRdv()},()=>{});
+  db.collection('settings').doc('app').onSnapshot(s=>{calId=s.data()?.calId||window.DEFAULT_CAL_ID||'';if(!$('rdvView').hidden)renderRdv()},()=>{});
   db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
 })();
 }
