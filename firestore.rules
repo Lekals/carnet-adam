@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /carnets/{code}/{col}/{doc} {
-      allow read, write: if code.size() >= 24 && col in ['days', 'growth'];
+      allow read, write: if code.size() >= 24 && col in ['days', 'growth', 'photos'];
     }
   }
 }
