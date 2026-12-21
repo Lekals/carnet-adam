@@ -244,7 +244,7 @@ body.rdvMode header{padding-bottom:22px}
     <div class="links"><button class="pill" id="rArch" hidden></button></div>
     <div class="card" id="rPastC" hidden><h3>Archives</h3><ul class="mlist rlist" id="rPast"></ul></div>
     <div class="links"><button class="pill" data-go="">Retour au journal</button></div>
-    <button class="fab" id="rAdd" aria-label="Ajouter un rendez-vous">+</button>
+    <button class="fab" id="rAdd" aria-label="Ajouter un rendez-vous"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
   </section>
 
   <section id="growthView" hidden>
@@ -591,6 +591,7 @@ new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('char
 
 /* ---------- rendez-vous ---------- */
 let rdvs=[],rLoaded=false,showArch=false;
+setTimeout(()=>{if(!rLoaded){rLoaded=true;if(!$('rdvView').hidden)renderRdv()}},1500);
 const longDT=ts=>{const s=new Date(ts).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)+' à '+hm(ts)};
 const gStamp=ts=>{const d=new Date(ts);return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00'};
 const syncing=new Set(),tried=new Set();
@@ -760,7 +761,7 @@ route();
     if(!snap.metadata.fromCache||snap.size||!navigator.onLine){loaded=true;clearTimeout(timer);if($('banner').textContent.startsWith('Le carnet'))showBanner('')}
     render();
   },err=>{loaded=true;clearTimeout(timer);showBanner('Le carnet est momentanément indisponible. Rechargez la page plus tard.');render()});
-  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache||snap.size||!navigator.onLine)rLoaded=true;if(!snap.metadata.fromCache)autoSync();if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
+  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);rLoaded=true;if(!snap.metadata.fromCache)autoSync();if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
   db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache||snap.size||!navigator.onLine)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
 })();
 }
