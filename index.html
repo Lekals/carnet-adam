@@ -127,6 +127,7 @@ svg.chart{width:100%;height:190px;display:block;margin-top:8px}
 .photoRow{display:flex;gap:10px;align-items:center}.photoBtn{min-height:44px;padding:8px 14px;border-radius:14px;background:var(--card);font-weight:800;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .photoPrev{width:56px;height:56px;border-radius:12px;object-fit:cover}.photoFull{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin-top:14px;background:var(--card)}
 #rdvView{padding-bottom:90px}
+.offline{background:light-dark(#2b2140,#f4eefc);color:light-dark(#fff,#2b2140);border-radius:16px;padding:10px 14px;font-weight:800;font-size:14px;margin-top:14px}
 body.rdvMode .actions,body.rdvMode .since,body.rdvMode .whoRow,body.rdvMode #remind{display:none!important}
 .fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:var(--plum);color:var(--bg);font:600 38px/1 Fredoka,sans-serif;box-shadow:0 6px 18px #0004;z-index:5;display:flex;align-items:center;justify-content:center}
 .rlist li button{flex-wrap:wrap}.rlist .rd{display:block;width:100%;color:var(--mute);font-weight:700}.rlist .past{opacity:.6}
@@ -209,6 +210,7 @@ body.rdvMode header{padding-bottom:22px}
     <button class="act soin" id="aSoin" aria-label="Ajouter un soin ou un médicament"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>Soins</button>
   </div>
   <div class="banner" id="banner"></div>
+  <div class="offline" id="offline" hidden>📴 Hors ligne : vos saisies sont gardées sur le téléphone et seront envoyées dès le retour du réseau.</div>
   <div class="remind" id="remind" hidden><span>Vitamine D pas encore notée aujourd'hui</span><button id="remindB">Noter</button></div>
 
   <section id="dayView">
@@ -375,18 +377,10 @@ function renderDays(){
 }
 
 /* ---------- writes ---------- */
-const queues={};
-const enqueue=(k,fn)=>(queues[k]=(queues[k]||Promise.resolve()).then(fn,fn));
+/* Hors ligne : Firestore enregistre tout de suite sur le téléphone et envoie dès que le réseau revient.
+   On n'attend donc jamais la confirmation du serveur. */
 function write(k,patch,createBody){
-  return enqueue(k,async()=>{
-    const ref=db.doc('days/'+k);
-    try{
-      await ref.set(createBody||patch,{merge:true});
-    }catch(err){
-      if(err?.code==='unavailable'){await new Promise(r=>setTimeout(r,600+Math.random()*800));try{await ref.set(createBody||patch,{merge:true});return}catch{}}
-      showBanner(err?.code==='resource-exhausted'?"L'espace de stockage est plein : la saisie n'a pas été enregistrée.":"La saisie n'a pas pu être enregistrée. Vérifiez la connexion et réessayez.");
-    }
-  });
+  db.doc('days/'+k).set(createBody||patch,{merge:true}).catch(err=>showBanner(err?.code==='resource-exhausted'?"L'espace de stockage est plein : la saisie n'a pas été enregistrée.":"La saisie n'a pas pu être enregistrée."));
 }
 function addEntry(en){
   if(!db){showBanner('Ouvrez le carnet avec le lien secret partagé par Karim.');return}
@@ -587,11 +581,11 @@ gForm.addEventListener('submit',async e=>{
   const kg=parseFloat(String($('gW').value).replace(',','.')),cm=parseFloat(String($('gH').value).replace(',','.')),d=$('gDate').value;
   if(!(kg>0)&&!(cm>0)){$('gW').focus();return}
   const doc={ts:(d?fromKey(d):new Date()).setHours(12,0,0,0),parent};if(kg>0)doc.kg=kg;if(cm>0)doc.cm=cm;if(me)doc.by=me;
-  try{await db.collection('growth').doc(rid()).set(doc);resetG();toast('Mesure ajoutée',null)}catch{showBanner("La mesure n'a pas pu être enregistrée.")}
+  db.collection('growth').doc(rid()).set(doc).catch(()=>showBanner("La mesure n'a pas pu être enregistrée."));resetG();toast('Mesure ajoutée',null)
 });
 $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=growth.find(x=>x.id===b.dataset.g);if(!g)return;
   sheet.innerHTML=`<h3>Mesure du ${esc(shortDay(g.ts))}</h3><p style="margin:0;color:var(--mute);font-weight:700">${g.kg?esc(fr(g.kg,3))+' kg':''}${g.kg&&g.cm?' · ':''}${g.cm?esc(fr(g.cm,1))+' cm':''}</p><button class="save danger" id="del">Supprimer cette mesure</button><button class="cancel" id="cancel">Fermer</button>`;
-  $('del').onclick=async()=>{close();const {id,...data}=g;try{await db.collection('growth').doc(id).delete();toast('Mesure supprimée',()=>db.collection('growth').doc(id).set(data))}catch{showBanner("La suppression n'a pas abouti.")}};
+  $('del').onclick=()=>{close();const {id,...data}=g;db.collection('growth').doc(id).delete().catch(()=>showBanner("La suppression n'a pas abouti."));toast('Mesure supprimée',()=>db.collection('growth').doc(id).set(data))};
   $('cancel').onclick=close;scrim.classList.add('on')};
 new ResizeObserver(()=>{if(!$('growthView').hidden)drawChart()}).observe($('chart'));
 
@@ -665,8 +659,8 @@ function openRdv(id){
   $('pg').onclick=e=>{const im=e.target.closest('img');if(!im?.src)return;const v=document.createElement('div');v.className='scrim on';v.style.cssText='display:flex;align-items:center;z-index:20';v.innerHTML=`<img src="${im.src}" style="max-width:100%;max-height:100%">`;v.onclick=()=>v.remove();document.body.append(v)};
   paintGs(r);$('gs').onclick=()=>gSync(r);
   $('photoIn').onchange=async e=>{const f=e.target.files?.[0];if(!f||!db)return;$('photoL').textContent='Envoi…';
-    try{const data=await shrink(f),pid=rid();await db.collection('photos').doc(pid).set({data,ts:Date.now()});
-      await db.collection('rdv').doc(id).set({photos:firebase.firestore.FieldValue.arrayUnion(pid)},{merge:true});
+    try{const data=await shrink(f),pid=rid();db.collection('photos').doc(pid).set({data,ts:Date.now()}).catch(()=>showBanner("La photo n'a pas pu être enregistrée."));
+      db.collection('rdv').doc(id).set({photos:firebase.firestore.FieldValue.arrayUnion(pid)},{merge:true}).catch(()=>{});
       r.photos=[...(r.photos||[]),pid];const im=document.createElement('img');im.src=data;im.dataset.p=pid;$('pg').append(im);toast('Photo ajoutée',null);renderRdv()}
     catch{showBanner("La photo n'a pas pu être enregistrée.")}
     $('photoL').textContent='Ajouter une photo';e.target.value=''};
@@ -702,6 +696,9 @@ function toast(msg,undo){
   $('toastB').onclick=()=>{undo&&undo();$('toast').classList.remove('on')};
   $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500);
 }
+function netState(){$('offline').hidden=navigator.onLine;if(navigator.onLine&&db){tried.clear();autoSync()}}
+addEventListener('online',netState);addEventListener('offline',netState);setTimeout(netState,0);
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function showBanner(m){const b=$('banner');b.textContent=m;b.style.display=m?'block':'none'}
 
 /* ---------- events ---------- */
@@ -755,16 +752,16 @@ route();
 (async()=>{
   db=await openDb();
   if(!db){loaded=true;render();return}
-  const timer=setTimeout(()=>showBanner("Le carnet ne répond pas encore. Les données s'afficheront dès que la connexion revient."),10000);
+  const timer=setTimeout(()=>navigator.onLine&&showBanner("Le carnet ne répond pas encore. Les données s'afficheront dès que la connexion revient."),10000);
   db.collection('days').orderBy('date','desc').limit(400).onSnapshot(snap=>{
     const next={};snap.docs.forEach(d=>{next[d.id]=d.data()});
     for(const k in days)if(!(k in next)&&k<snap.docs.at(-1)?.id)next[k]=days[k];
     days=next;
-    if(!snap.metadata.fromCache){loaded=true;clearTimeout(timer);if($('banner').textContent.startsWith('Le carnet'))showBanner('')}
+    if(!snap.metadata.fromCache||snap.size||!navigator.onLine){loaded=true;clearTimeout(timer);if($('banner').textContent.startsWith('Le carnet'))showBanner('')}
     render();
   },err=>{loaded=true;clearTimeout(timer);showBanner('Le carnet est momentanément indisponible. Rechargez la page plus tard.');render()});
-  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache){rLoaded=true;autoSync()}if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
-  db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
+  db.collection('rdv').onSnapshot(snap=>{rdvs=snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.ts);if(!snap.metadata.fromCache||snap.size||!navigator.onLine)rLoaded=true;if(!snap.metadata.fromCache)autoSync();if(!$('rdvView').hidden)renderRdv()},()=>{rLoaded=true});
+  db.collection('growth').onSnapshot(snap=>{growth=snap.docs.map(d=>({id:d.id,...d.data()})).filter(g=>g.ts).sort((a,b)=>a.ts-b.ts);if(!snap.metadata.fromCache||snap.size||!navigator.onLine)gLoaded=true;if(!$('growthView').hidden)renderGrowth()},()=>{gLoaded=true});
 })();
 }
 </script>
