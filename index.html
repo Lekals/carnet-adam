@@ -763,7 +763,7 @@ let tt;
 function toast(msg,undo){
   $('toastT').textContent=msg;$('toastB').style.display=undo?'':'none';
   $('toastB').onclick=()=>{undo&&undo();$('toast').classList.remove('on')};
-  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2500);
+  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?3000:2500);
 }
 function netState(){$('offline').hidden=navigator.onLine;if(navigator.onLine&&db){tried.clear();autoSync()}}
 addEventListener('online',netState);addEventListener('offline',netState);setTimeout(netState,0);
