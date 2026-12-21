@@ -202,6 +202,8 @@ header .who button{min-height:44px}
 .sheet h3:focus{outline:none}
 
 .sheet input[type=number]{background:var(--card);width:100%}.sheet input[type=time]{min-width:140px}
+
+.toast{width:min(480px,calc(100% - 32px));justify-content:space-between}.toast span{flex:1;line-height:1.3}.toast button{flex:none;white-space:nowrap;min-height:44px}
 </style>
 </head>
 <body>
@@ -406,7 +408,7 @@ function addEntry(en){
   render();
   buzz();toast(desc(en).b+' noté à '+hm(en.ts),()=>{setDel(k,id,true);toast('Saisie annulée',null)});
 }
-const buzz=()=>{try{navigator.vibrate?.(35)}catch{}};
+const buzz=()=>{try{navigator.vibrate?.(80)}catch{}};
 function setDel(k,id,v){write(k,{e:{[id]:{del:v}}})}
 
 /* ---------- sheet ---------- */
