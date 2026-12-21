@@ -1,7 +1,7 @@
 // Baby Note : garde l'app sur le téléphone pour qu'elle s'ouvre même sans réseau.
 // Fichiers de l'app : réseau d'abord (pour les mises à jour), copie locale si hors ligne.
 // Bibliothèques et polices externes : copie locale d'abord.
-const CACHE = 'baby-note-v4';
+const CACHE = 'baby-note-v5';
 const CORE = ['./', './index.html', './manifest.json', './logo-bb.svg', './logo-bb-192.png', './logo-bb-512.png'];
 const EXTERNES = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

@@ -200,6 +200,8 @@ header .who button{min-height:44px}
 
 ::placeholder{color:#6f6585;opacity:1}
 .sheet h3:focus{outline:none}
+
+.sheet input[type=number]{background:var(--card);width:100%}.sheet input[type=time]{min-width:140px}
 </style>
 </head>
 <body>
@@ -402,8 +404,9 @@ function addEntry(en){
   write(k,{e:{[id]:en}},{date:k,e:{[id]:en}});
   if(k!==view){view=k}
   render();
-  toast(desc(en).b+' noté à '+hm(en.ts),null);
+  buzz();toast(desc(en).b+' noté à '+hm(en.ts),()=>{setDel(k,id,true);toast('Saisie annulée',null)});
 }
+const buzz=()=>{try{navigator.vibrate?.(35)}catch{}};
 function setDel(k,id,v){write(k,{e:{[id]:{del:v}}})}
 
 /* ---------- sheet ---------- */
@@ -510,7 +513,7 @@ function openCouche(){
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
-function wake(e){const k=keyOf(e.ts);write(k,{e:{[e.id]:{end:Date.now()}}});toast('Réveil noté · dodo de '+dur(Date.now()-e.ts),null)}
+function wake(e){const k=keyOf(e.ts);write(k,{e:{[e.id]:{end:Date.now()}}});buzz();toast('Réveil noté · dodo de '+dur(Date.now()-e.ts),null)}
 function openDodo(){
   const sl=ongoing();
   if(sl){
@@ -556,13 +559,44 @@ async function shrink(file){
 }
 function openEntry(id){
   const e=entriesOf(view).find(x=>x.id===id);if(!e)return;
-  const d=desc(e),n=whoOf(e);
-  sheet.innerHTML=head(e.t,esc(d.b))+`<p style="margin:0;color:var(--mute);font-weight:700">${esc(fmtDay(view))} à ${hm(e.ts)} · ${esc(d.s)}${n?' · noté par '+esc(n):''}</p>${e.note?`<div class="note">${esc(e.note)}</div>`:''}${e.photo?'<img id="ph" class="photoFull" alt="Photo de la couche">':''}
-   ${e.t==='dodo'&&!e.end?'<button class="save" id="wk">Il est réveillé maintenant</button>':''}
-   <button class="save danger" id="del">Supprimer cette saisie</button><button class="cancel" id="cancel">Fermer</button>`;
+  const k=view,d=desc(e),n=whoOf(e);
+  const chips=(name,map,cur)=>`<div class="chips">${Object.entries(map).map(([v,l])=>`<button class="chip${String(cur)===v?' on':''}" data-${name}="${v}">${l}</button>`).join('')}</div>`;
+  let extra='';
+  if(e.t==='bib')extra=`<div class="lbl">Quantité (mL)</div><input type="number" id="eMl" inputmode="numeric" min="0" max="500" step="5" value="${+e.ml||0}">`;
+  else if(e.t==='sein')extra=`<div class="lbl">Côté</div>${chips('side',SIDE,e.side)}<div class="lbl">Durée (min, facultatif)</div><input type="number" id="eMin" inputmode="numeric" min="0" max="120" value="${e.min||''}">`;
+  else if(e.t==='couche')extra=`<div class="lbl">Contenu</div>${chips('kind',KIND,e.kind)}`;
+  else if(e.t==='soin'&&e.kind==='med')extra=`<div class="lbl">Médicament</div><input type="text" id="eLab" maxlength="80" value="${esc(e.label||'')}">`;
+  const tl=e.t==='dodo'?'Endormi à':'Heure';
+  sheet.innerHTML=head(e.t,esc(d.b))+`<p style="margin:0;color:var(--mute);font-weight:700">${esc(fmtDay(k))} · ${esc(d.s)}${n?' · noté par '+esc(n):''}</p>
+   ${e.photo?'<img id="ph" class="photoFull" alt="Photo de la couche">':''}
+   <div class="lbl">${tl}</div><input type="time" id="eT" value="${hm(e.ts)}">
+   ${e.t==='dodo'?`<div class="lbl">Réveil (vide s'il dort encore)</div><input type="time" id="eEnd" value="${e.end?hm(e.end):''}">`:''}
+   ${extra}
+   <div class="lbl">Note (facultatif)</div><input type="text" id="eNote" maxlength="200" value="${esc(e.note||'')}" autocomplete="off">
+   <button class="save" id="eSave">Enregistrer les modifications</button>
+   ${e.t==='dodo'&&!e.end?'<button class="save" id="wk" style="margin-top:8px">Il est réveillé maintenant</button>':''}
+   <div class="photoRow" style="margin-top:8px"><button class="cancel" id="del" style="color:#b0284f">Supprimer</button><button class="cancel" id="cancel">Fermer</button></div>`;
+  const sel={side:e.side,kind:e.kind};
+  sheet.querySelectorAll('[data-side],[data-kind]').forEach(b=>b.onclick=()=>{const f=b.dataset.side!==undefined?'side':'kind';sel[f]=b.dataset[f];sheet.querySelectorAll(`[data-${f}]`).forEach(x=>x.classList.toggle('on',x===b))});
   if($('wk'))$('wk').onclick=()=>{close();wake(e)};
   if(e.photo&&db)db.collection('photos').doc(e.photo).get().then(s=>{const im=$('ph');if(im&&s.exists)im.src=s.data().data;else if(im)im.alt='Photo indisponible'}).catch(()=>{});
-  $('del').onclick=()=>{const k=view;close();setDel(k,id,true);toast('Saisie supprimée',()=>setDel(k,id,false))};
+  const at=(hhmm,base)=>{const [h,m]=hhmm.split(':').map(Number);const t=fromKey(k);t.setHours(h,m,0,0);let v=t.getTime();if(base&&v<base)v+=864e5;return v};
+  $('eSave').onclick=()=>{
+    const p={},old={};const set=(f,v)=>{if((e[f]??'')!==(v??'')){p[f]=v;old[f]=e[f]??''}};
+    if($('eT').value)set('ts',at($('eT').value));
+    if(e.t==='dodo'){const v=$('eEnd').value;set('end',v?at(v,p.ts??e.ts):null)}
+    if(e.t==='bib'){const v=Math.max(0,Math.round(+$('eMl').value||0));set('ml',v)}
+    if(e.t==='sein'){set('side',sel.side);const v=Math.round(+$('eMin').value||0);set('min',v||null)}
+    if(e.t==='couche')set('kind',sel.kind);
+    if($('eLab')){const v=$('eLab').value.trim();if(v)set('label',v)}
+    set('note',$('eNote').value.trim());
+    close();
+    if(!Object.keys(p).length)return;
+    for(const f in old)if(old[f]==='')old[f]=null;
+    write(k,{e:{[id]:p}});render();buzz();
+    toast('Saisie modifiée',()=>{write(k,{e:{[id]:old}});render();toast('Modification annulée',null)});
+  };
+  $('del').onclick=()=>{close();setDel(k,id,true);buzz();toast('Saisie supprimée',()=>setDel(k,id,false))};
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
@@ -615,7 +649,7 @@ gForm.addEventListener('submit',async e=>{
   const kg=parseFloat(String($('gW').value).replace(',','.')),cm=parseFloat(String($('gH').value).replace(',','.')),d=$('gDate').value;
   if(!(kg>0)&&!(cm>0)){$('gW').focus();return}
   const doc={ts:(d?fromKey(d):new Date()).setHours(12,0,0,0),parent};if(kg>0)doc.kg=kg;if(cm>0)doc.cm=cm;if(me)doc.by=me;
-  db.collection('growth').doc(rid()).set(doc).catch(()=>showBanner("La mesure n'a pas pu être enregistrée."));resetG();toast('Mesure ajoutée',null)
+  db.collection('growth').doc(rid()).set(doc).catch(()=>showBanner("La mesure n'a pas pu être enregistrée."));resetG();buzz();toast('Mesure ajoutée',null)
 });
 $('gList').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=growth.find(x=>x.id===b.dataset.g);if(!g)return;
   sheet.innerHTML=`<h3>Mesure du ${esc(shortDay(g.ts))}</h3><p style="margin:0;color:var(--mute);font-weight:700">${g.kg?esc(fr(g.kg,3))+' kg':''}${g.kg&&g.cm?' · ':''}${g.cm?esc(fr(g.cm,1))+' cm':''}</p><button class="save danger" id="del">Supprimer cette mesure</button><button class="cancel" id="cancel">Fermer</button>`;
@@ -674,7 +708,7 @@ function openRdvForm(r){
     if(!r){doc.parent=parent;doc.created=Date.now();doc.photos=[]}
     db.collection('rdv').doc(id).set(doc,{merge:true}).catch(()=>showBanner("Le rendez-vous n'a pas pu être enregistré."));
     const merged={...(r||{}),...doc,id};const i=rdvs.findIndex(x=>x.id===id);if(i<0)rdvs.push(merged);else rdvs[i]=merged;renderRdv();
-    close();toast(r?'Rendez-vous modifié':'Rendez-vous ajouté',null);gSync(merged);
+    close();buzz();toast(r?'Rendez-vous modifié':'Rendez-vous ajouté',null);gSync(merged);
   };
   scrim.classList.add('on');if(!r)setTimeout(()=>$('rT').focus(),250);
 }
