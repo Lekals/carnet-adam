@@ -204,6 +204,11 @@ header .who button{min-height:44px}
 .sheet input[type=number]{background:var(--card);width:100%}.sheet input[type=time]{min-width:140px}
 
 .toast{width:min(480px,calc(100% - 32px));justify-content:space-between}.toast span{flex:1;line-height:1.3}.toast button{flex:none;white-space:nowrap;min-height:44px}
+
+.toast.poof{animation:poof .38s ease-in forwards}
+@keyframes poof{40%{transform:translateX(-50%) scale(1.06);filter:blur(1px)}100%{transform:translateX(-50%) scale(.6);opacity:0;filter:blur(8px);border-radius:40px}}
+.puff{position:fixed;z-index:21;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 2px 8px #4b2d7f22;animation:puff .7s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes puff{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.4)}}
 </style>
 </head>
 <body>
@@ -764,8 +769,21 @@ addEventListener('hashchange',route);
 let tt;
 function toast(msg,undo){
   $('toastT').textContent=msg;$('toastB').style.display=undo?'':'none';
-  $('toastB').onclick=()=>{undo&&undo();$('toast').classList.remove('on')};
-  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?3000:2500);
+  $('toastB').onclick=()=>{$('toast').classList.remove('on');undo&&undo()};
+  const t=$('toast');t.classList.remove('poof');clearTimeout(tt);clearTimeout(t._p);t.classList.add('on');tt=setTimeout(poof,undo?3000:2500);
+}
+/* La bulle disparaît en petit nuage qui éclate */
+function poof(){
+  const t=$('toast');if(!t.classList.contains('on'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.classList.remove('on');return}
+  const r=t.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const cols=['#ffc6a5','#d9c6ff','#a9d4ff','#ffb3c8','#ffe08a','#ffffff'];
+  for(let i=0;i<14;i++){
+    const p=document.createElement('i');p.className='puff';const a=(i/14)*Math.PI*2+Math.random()*.4,d=40+Math.random()*50,z=14+Math.random()*22;
+    p.style.cssText=`left:${cx+(Math.random()-.5)*r.width*.8}px;top:${cy+(Math.random()-.5)*r.height*.6}px;width:${z}px;height:${z}px;background:${cols[i%cols.length]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.7-10}px`;
+    document.body.append(p);setTimeout(()=>p.remove(),750);
+  }
+  t.classList.add('poof');t._p=setTimeout(()=>{t.classList.remove('on','poof')},380);
 }
 function netState(){$('offline').hidden=navigator.onLine;if(navigator.onLine&&db){tried.clear();autoSync()}}
 addEventListener('online',netState);addEventListener('offline',netState);setTimeout(netState,0);
