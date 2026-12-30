@@ -3,7 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only">
+<meta name="color-scheme" content="light dark">
+<script>
+/* Mode nuit : automatique de 20 h à 7 h, ou choisi à la main (mémorisé sur ce téléphone). Appliqué avant l'affichage pour éviter un flash blanc. */
+function themeChoix(){try{return localStorage.getItem('baby-theme')||'auto'}catch{return'auto'}}
+function appliquerTheme(){const c=themeChoix(),h=new Date().getHours(),nuit=c==='nuit'||(c==='auto'&&(h>=20||h<7)),t=nuit?'dark':'light';
+  if(document.documentElement.dataset.theme!==t)document.documentElement.dataset.theme=t;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=nuit?'#140d13':'#ffc6a5'}
+appliquerTheme();
+</script>
 <title>Baby Note</title>
 <link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#7b5cd6">
@@ -21,7 +29,7 @@
 --sky:light-dark(#cfe8ff,#24345a);--skyInk:light-dark(#1d4f86,#bfe0ff);
 --plum:light-dark(#4b2d7f,#d9c6ff);--card:light-dark(#f7f3fb,#251c3d);--line:light-dark(#e9e2f2,#352a52);
 --milk:light-dark(#e6f3ff,#22324f);--rose:light-dark(#ffe0ea,#40233a);--leaf:light-dark(#fff1c9,#3b3420);--lilac:light-dark(#ece3ff,#2f2650)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:only light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -128,7 +136,7 @@ svg.chart{width:100%;height:190px;display:block;margin-top:8px}
 .photoPrev{width:56px;height:56px;border-radius:12px;object-fit:cover}.photoFull{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin-top:14px;background:var(--card)}
 #rdvView{padding-bottom:90px}
 .offline{background:light-dark(#2b2140,#f4eefc);color:light-dark(#fff,#2b2140);border-radius:16px;padding:10px 14px;font-weight:800;font-size:14px;margin-top:14px}
-body.subMode .actions,body.subMode .since,body.subMode #remind{display:none!important}
+body.subMode .actions,body.subMode .since,body.subMode #remind,body.subMode #oubli,body.subMode #vitd2{display:none!important}
 .fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;background:var(--plum);color:var(--bg);font:600 38px/1 Fredoka,sans-serif;box-shadow:0 6px 18px #0004;z-index:5;display:flex;align-items:center;justify-content:center}
 .rlist li button{flex-wrap:wrap}.rlist .rd{display:block;width:100%;color:var(--mute);font-weight:700}.rlist .past{opacity:.6}
 .rgrp{font-size:13px;font-weight:800;color:var(--mute);margin:18px 0 0}
@@ -205,16 +213,46 @@ header .who button{min-height:44px}
 
 .toast{width:min(480px,calc(100% - 32px));justify-content:space-between}.toast span{flex:1;line-height:1.3}.toast button{flex:none;white-space:nowrap;min-height:44px}
 
-.toast.poof{animation:poof .38s ease-in forwards}
-@keyframes poof{40%{transform:translateX(-50%) scale(1.06);filter:blur(1px)}100%{transform:translateX(-50%) scale(.6);opacity:0;filter:blur(8px);border-radius:40px}}
-.puff{position:fixed;z-index:21;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 2px 8px #4b2d7f22;animation:puff .7s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes puff{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.4)}}
+/* ---------- mode nuit : bruns chauds et pêche tamisée ---------- */
+:root[data-theme=dark]{--bg:#1f151c;--page:#140d13;--surface:#20161d;--card:#2f212a;--ink:#ead3c5;--mute:#b89d90;--line:#3a2932;
+--plum:#e9ad8b;--peach:#b97a5a;--peach2:#3d2620;--sky:#1f2b3d;--skyInk:#a9c6e6;--milk:#1f2b3d;--rose:#3b202b;--leaf:#352b18;--lilac:#2d2338}
+[data-theme=dark] body{background:var(--page)}
+[data-theme=dark] header{background:linear-gradient(180deg,#2d1b1c,#241619);color:#ead3c5}
+[data-theme=dark] header .who{background:#1a1116}[data-theme=dark] header .who button{color:#c4a898}[data-theme=dark] header .who button.on{background:#e9ad8b;color:#2b1a12}
+[data-theme=dark] .since div{background:#1a1116;box-shadow:none}[data-theme=dark] .since span{color:#c4a898}[data-theme=dark] .since b{color:#f0b08c}
+[data-theme=dark] .since .next,[data-theme=dark] .since div>span#lastDiaperD+.next{background:#3a2620;color:#f0c4ab}
+[data-theme=dark] .sleepNow button,[data-theme=dark] .toast button{background:#c98a66;color:#1c1008}
+[data-theme=dark] .act.soin,[data-theme=dark] .ico.soin,[data-theme=dark] .remind{color:#d3bdf0}
+[data-theme=dark] .remind button{background:#e9ad8b;color:#2b1a12}
+[data-theme=dark] .tabbar button.on{background:#3a2620;color:#f0c4ab}
+[data-theme=dark] .toast{background:#3a2932;color:#ead3c5}
+[data-theme=dark] .offline{background:#3a2932;color:#ead3c5}
+[data-theme=dark] .save:disabled{background:#3a2932;color:#c4a898}[data-theme=dark] .save.danger{background:#8e2f4e;color:#ffe3ea}
+[data-theme=dark] ::placeholder{color:#b89d90}
+[data-theme=dark] img{filter:brightness(.75)}
+.themeB{width:44px;height:44px;border-radius:50%;background:#fff7f1cc;color:#2b1a12;display:grid;place-items:center;flex:none}.themeB svg{width:22px;height:22px}
+[data-theme=dark] .themeB{background:#1a1116;color:#f0b08c}
+.themeB .moon{display:none}[data-theme=dark] .themeB .moon{display:block}[data-theme=dark] .themeB .sun{display:none}
+@media(max-width:370px){header .top{gap:6px}header .top h1{font-size:23px}header .who button{padding:6px 8px}}
+.del{color:light-dark(#b0284f,#ff9db5)!important}
+/* dernières prises */
+.last{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.last li,.last button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.last li>span,.last button{background:var(--card);border-radius:14px;padding:9px 12px;min-height:44px;width:100%}
+.last li>span{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.last b{display:block}.last small{font-size:13px;color:var(--mute);font-weight:700}.last em{font-style:normal;font-weight:800;font-size:13px;color:var(--plum);text-align:right;flex:none;max-width:45%}
+.warnTxt{font-size:13px;font-weight:700;color:var(--mute);margin:8px 0 0}
+.nstat{font-size:13px;font-weight:800;color:var(--mute);min-height:20px;margin:6px 0 0}
+.alerte{background:var(--leaf);color:light-dark(#5e4500,#f0d9a0);border-radius:16px;padding:10px 14px;font-weight:700;font-size:14px;margin-top:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.alerte button{background:var(--plum);color:var(--bg);border-radius:12px;padding:8px 14px;min-height:44px;font-weight:800}
+/* la bulle reste 10 s : elle passe en haut si une fenêtre est ouverte, pour ne pas couvrir « Enregistrer » */
+body:has(#scrim.on) .toast{top:calc(10px + env(safe-area-inset-top));bottom:auto!important}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><h1>Baby Note</h1><div class="who" id="who" role="group" aria-label="Qui saisit ?"><button data-p="Karim">Karim</button><button data-p="Emy">Emy</button></div><button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+    <div class="top"><h1>Baby Note</h1><div class="who" id="who" role="group" aria-label="Qui saisit ?"><button data-p="Karim">Karim</button><button data-p="Emy">Emy</button></div><button class="themeB" id="themeB" aria-label="Affichage : jour ou nuit"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/></svg></button><button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="menuScrim" id="menuScrim" hidden></div><nav class="menu" id="menu" hidden><button data-go=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Journal du jour</button><button data-go="croissance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16l4-5 3 3 5-7"/></svg>Croissance et bilan</button><button data-go="rdv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Rendez-vous</button></nav>
     <div class="since">
       <div><span>Dernier repas</span><b id="lastFeed">—</b><span id="lastFeedD"></span><span class="next" id="nextFeed"></span></div>
@@ -234,6 +272,9 @@ header .who button{min-height:44px}
   <div class="banner" id="banner" role="status" aria-live="polite"></div>
   <div class="offline" id="offline" role="status" hidden>📴 Hors ligne : vos saisies sont gardées sur le téléphone et seront envoyées dès le retour du réseau.</div>
   <div class="remind" id="remind" hidden><span>Vitamine D pas encore notée aujourd'hui</span><button id="remindB">Noter</button></div>
+
+  <div class="alerte" id="oubli" hidden><span id="oubliT"></span><span><button id="oubliB">Noter le réveil</button> <button id="oubliOui">Il dort encore</button></span></div>
+  <div class="alerte" id="vitd2" role="status" hidden></div>
 
   <section id="dayView">
     <div class="daynav">
@@ -300,9 +341,9 @@ header .who button{min-height:44px}
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button id="toastB">Annuler</button></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="config.js?v=5"></script>
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -324,8 +365,19 @@ const KIND={pipi:'Pipi',caca:'Caca',mixte:'Pipi + caca'};
 const SOIN={vitd:'Vitamine D',bain:'Bain',cordon:'Soin du cordon',med:'Médicament',autre:'Soin'};
 const isFeed=e=>e.t==='bib'||e.t==='sein';
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?h+' h '+pad(m%60):m+' min'};
-const sleepMs=es=>es.filter(e=>e.t==='dodo').reduce((s,e)=>s+Math.max(0,(e.end||Date.now())-e.ts),0);
-const ongoing=()=>allRecent().find(e=>e.t==='dodo'&&!e.end);
+/* Sommeil : chaque nuit est répartie entre les deux jours ; deux dodos qui se chevauchent (deux téléphones) ne comptent qu'une fois.
+   Un dodo sans réveil depuis plus de 12 h est « à vérifier » : il ne compte plus tant qu'on n'a pas répondu. */
+const LONG=12*36e5;
+const oublie=e=>e.t==='dodo'&&!e.end&&Date.now()-Math.max(e.ts,e.ok||0)>LONG;
+function sleepOn(k){
+  const a=fromKey(k).getTime(),z=Math.min(fromKey(addDays(k,1)).getTime(),Date.now());
+  const iv=[...entriesOf(addDays(k,-1)),...entriesOf(k)].filter(e=>e.t==='dodo'&&!oublie(e)).map(e=>[Math.max(a,e.ts),Math.min(z,e.end||Date.now())]).filter(([x,y])=>y>x).sort((x,y)=>x[0]-y[0]);
+  let tot=0,fin=a;for(const [x,y] of iv){tot+=Math.max(0,y-Math.max(x,fin));fin=Math.max(fin,y)}
+  return tot;
+}
+const openSleeps=()=>Object.keys(days).flatMap(entriesOf).filter(e=>e.t==='dodo'&&!e.end).sort((a,b)=>b.ts-a.ts);
+/* Le plus ancien des dodos en cours : si les deux parents ont noté l'endormissement, on garde la première heure. */
+const ongoing=()=>openSleeps().filter(e=>!oublie(e)).at(-1);
 
 let db=null,user=null,me=null,days={},loaded=false,view=keyOf(Date.now()),names={},growth=[],gLoaded=false;
 
@@ -333,8 +385,9 @@ let db=null,user=null,me=null,days={},loaded=false,view=keyOf(Date.now()),names=
 const entriesOf=k=>{const d=days[k];if(!d||!d.e)return[];return Object.entries(d.e).filter(([,e])=>e&&!e.del&&e.ts).map(([id,e])=>({id,...e})).sort((a,b)=>b.ts-a.ts)};
 const allRecent=()=>{const t=keyOf(Date.now());return [...entriesOf(t),...entriesOf(addDays(t,-1)),...entriesOf(addDays(t,-2))].sort((a,b)=>b.ts-a.ts)};
 const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/60000));if(m<1)return"à l'instant";if(m<60)return'il y a '+m+' min';const h=Math.floor(m/60),r=m%60;return'il y a '+h+' h'+(r?' '+pad(r):'')};
-const desc=e=>e.t==='bib'?{b:(e.ml||0)+' mL',s:'Biberon'}:e.t==='sein'?{b:SIDE[e.side]||'Allaitement',s:e.min?e.min+' min':'Allaitement'}:e.t==='dodo'?{b:e.end?'Dodo · '+dur(e.end-e.ts):'Dort encore',s:e.end?'réveil à '+hm(e.end):'depuis '+hm(e.ts)}:e.t==='soin'?{b:e.label||SOIN[e.kind]||'Soin',s:e.kind==='med'?'Médicament':'Soin'}:{b:KIND[e.kind]||'Couche',s:'Change'};
+const desc=e=>e.t==='bib'?{b:(e.ml||0)+' mL',s:'Biberon'}:e.t==='sein'?{b:SIDE[e.side]||'Allaitement',s:e.min?e.min+' min':'Allaitement'}:e.t==='dodo'?{b:e.end?'Dodo · '+dur(e.end-e.ts):oublie(e)?'Réveil non noté':'Dort encore',s:e.end?'réveil à '+hm(e.end):'depuis '+hm(e.ts)}:e.t==='soin'?{b:e.label||SOIN[e.kind]||'Soin',s:e.kind==='med'?'Médicament':'Soin'}:{b:KIND[e.kind]||'Couche',s:'Change'};
 const fmtDay=k=>{const t=keyOf(Date.now());if(k===t)return"Aujourd'hui";if(k===addDays(t,-1))return'Hier';const s=fromKey(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return s[0].toUpperCase()+s.slice(1)};
+const jourHeure=ts=>{const k=keyOf(ts),t=keyOf(Date.now());return(k===t?'':k===addDays(t,-1)?'hier ':'le '+fromKey(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' ')+'à '+hm(ts)};
 const nameOf=id=>id&&names[id]?names[id]:'';
 const whoOf=e=>e.t==='sein'?'Emy':(e.parent||nameOf(e.by));
 let parent='Karim';try{parent=localStorage.getItem('carnet-parent')||'Karim'}catch{}
@@ -369,6 +422,8 @@ function renderHeader(){
   const nx=nextFeed(r);
   $('nextFeed').textContent=nx?('Prochain ≈ '+hm(nx)):'';
   const sl=ongoing();$('sleepNow').hidden=!sl;if(sl)$('sleepFor').textContent=dur(Date.now()-sl.ts);
+  const ou=openSleeps().find(oublie);$('oubli').hidden=!ou;
+  if(ou){$('oubli').dataset.id=ou.id;$('oubli').dataset.k=keyOf(ou.ts);$('oubliT').textContent=`Dodo commencé ${jourHeure(ou.ts)} : réveil jamais noté. Il ne compte pas dans les totaux.`;$('oubliOui').hidden=Date.now()-ou.ts>864e5}
   $('lastDiaper').textContent=c?ago(c.ts):'—';
   $('lastDiaperD').textContent=c?(hm(c.ts)+' · '+(KIND[c.kind]||'').toLowerCase()):'';
   const nc=entriesOf(keyOf(Date.now())).filter(e=>e.t==='couche').length;$('diaperCount').textContent=nc+' change'+(nc>1?'s':'')+" aujourd'hui";
@@ -384,11 +439,13 @@ function render(){
   $('sBib').textContent=bib.length;
   $('sSein').textContent=es.filter(e=>e.t==='sein').length;
   $('sCouche').textContent=es.filter(e=>e.t==='couche').length;
-  $('sSleep').textContent=dur(sleepMs(es));
+  $('sSleep').textContent=dur(sleepOn(view));
   $('list').innerHTML=es.length?es.map(e=>{const d=desc(e),n=whoOf(e);return `<li><button class="row" data-id="${esc(e.id)}"><span class="time">${hm(e.ts)}</span><span class="ico ${e.t}">${ICON[e.t]}</span><span class="what"><b>${esc(d.b)}</b><span>${esc(d.s)}${n?' · '+esc(n):''}${e.note?' · '+esc(e.note):''}${e.photo?' · 📷':''}</span></span></button></li>`}).join('')
     :`<li class="empty">${loaded||!db?'Rien de noté pour ce jour.':'Chargement…'}</li>`;
   loadNames(es.map(e=>e.by));
-  $('remind').hidden=!(loaded&&db&&view===today&&!entriesOf(today).some(e=>e.t==='soin'&&e.kind==='vitd'));
+  $('remind').hidden=!(loaded&&db&&view===today&&new Date().getHours()>=7&&!entriesOf(today).some(e=>e.t==='soin'&&e.kind==='vitd'));
+  const v2=vitdDu(view);$('vitd2').hidden=v2.length<2;
+  $('vitd2').textContent=v2.length<2?'':`Vitamine D notée ${v2.length} fois ce jour : ${v2.map(e=>hm(e.ts)+parQui(e)).join(', ')}. Si c'est une erreur de saisie, supprimez-en une. Si elle a vraiment été donnée ${v2.length} fois, appelez votre pharmacien ou votre médecin.`;
   if(!$('daysView').hidden)renderDays();
   if(!$('growthView').hidden)renderGrowth();
 }
@@ -409,17 +466,33 @@ function addEntry(en){
   if(!db){showBanner('Ouvrez le carnet avec le lien secret partagé par Karim.');return}
   en.by=me||null;if(!en.parent)en.parent=parent;const k=keyOf(en.ts),id=rid();
   write(k,{e:{[id]:en}},{date:k,e:{[id]:en}});
-  if(k!==view){view=k}
+  if(k!==view)view=keyOf(Date.now());
   render();
-  buzz();toast(desc(en).b+' noté à '+hm(en.ts),()=>{setDel(k,id,true);toast('Saisie annulée',null)});
+  buzz();toast((en.t==='dodo'&&!en.end?'Endormissement':desc(en).b)+' noté '+jourHeure(en.ts),()=>{setDel(k,id,true);toast('Saisie annulée',null)});
 }
 const buzz=()=>{try{navigator.vibrate?.(80)}catch{}};
-function setDel(k,id,v){write(k,{e:{[id]:{del:v}}})}
+function setDel(k,id,v){const p=days[k]?.e?.[id]?.photo;if(p)(v?jeterPhotos:garderPhotos)([p]);write(k,{e:{[id]:{del:v}}})}
+/* Photo d'une saisie supprimée : effacée pour de bon 15 s plus tard, une fois le délai « Annuler » passé.
+   La liste d'attente reste sur le téléphone, donc l'effacement a lieu au prochain démarrage si l'app est fermée entre-temps. */
+const CORB='baby-photos-a-effacer';
+const corb=f=>{try{const o=JSON.parse(localStorage.getItem(CORB)||'{}');f(o);localStorage.setItem(CORB,JSON.stringify(o))}catch{}};
+const jeterPhotos=ids=>{corb(o=>ids.forEach(i=>o[i]=Date.now()));setTimeout(viderPhotos,15500)};
+const garderPhotos=ids=>corb(o=>ids.forEach(i=>delete o[i]));
+function viderPhotos(){if(!db)return;corb(o=>{for(const i in o)if(Date.now()-o[i]>=15000){db.collection('photos').doc(i).delete().catch(()=>{});delete o[i]}})}
 
 /* ---------- sheet ---------- */
 let S={};
 const scrim=$('scrim'),sheet=$('sheet');
-function close(){scrim.classList.remove('on');S={}}
+function close(){noteFlush();scrim.classList.remove('on');S={}}
+/* Retour Android : la fenêtre ouverte occupe une étape d'historique, « Retour » la ferme au lieu de quitter l'app. */
+let etape=false;if(history.state?.fenetre)history.replaceState(null,'');
+new MutationObserver(()=>{const on=scrim.classList.contains('on');
+  if(on&&!etape){etape=true;history.pushState({fenetre:1},'')}
+  else if(!on&&etape){etape=false;if(history.state?.fenetre)history.back()}
+}).observe(scrim,{attributes:true,attributeFilter:['class']});
+addEventListener('popstate',()=>{if(!etape)return;const v=$('photoVue');if(v){v.remove();history.pushState({fenetre:1},'');return}etape=false;close()});
+/* Note de rendez-vous : enregistrée pendant la frappe et à la fermeture. */
+let noteFlush=()=>{};
 /* Accessibilité des fenêtres : focus au titre à l'ouverture, retour au bouton à la fermeture, focus gardé dans la fenêtre,
    champs reliés à leur titre, état « sélectionné » des pastilles annoncé. */
 let opener=null;
@@ -443,20 +516,19 @@ addEventListener('keydown',e=>{if(e.key!=='Tab'||!scrim.classList.contains('on')
 scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim.classList.contains('on'))close()});
 
+/* « Maintenant » est toujours proposé, même en consultant un autre jour. L'heure précise vaut pour le jour affiché (S.day). */
 function timeBlock(){
-  const today=keyOf(Date.now())===view;
-  if(today)return `<div class="lbl">Quand ?</div><div class="chips" id="tchips">${[[0,'Maintenant'],[10,'−10 min'],[30,'−30 min'],[60,'−1 h']].map(([m,l])=>`<button class="chip${S.off===m&&!S.custom?' on':''}" data-off="${m}">${l}</button>`).join('')}<input type="time" id="tIn" aria-label="Heure précise" value="${S.custom||''}"></div>`;
-  return `<div class="lbl">À quelle heure ? (${esc(fmtDay(view).toLowerCase())})</div><div class="chips"><input type="time" id="tIn" aria-label="Heure" value="${S.custom||'12:00'}"></div>`;
+  S.day=view;const today=keyOf(Date.now())===view;
+  return `<div class="lbl">Quand ?</div><div class="chips" id="tchips">${[[0,'Maintenant'],[10,'−10 min'],[30,'−30 min'],[60,'−1 h']].map(([m,l])=>`<button class="chip${S.off===m&&!S.custom?' on':''}" data-off="${m}">${l}</button>`).join('')}${today?`<input type="time" id="tIn" aria-label="Heure précise" value="${S.custom||''}">`:''}</div>`
+   +(today?'':`<div class="lbl">Ou une heure précise, ${esc(fmtDay(view).toLowerCase())}</div><input type="time" id="tIn" value="${S.custom||''}">`);
 }
 function tsFromSheet(){
-  const today=keyOf(Date.now())===view;
-  const c=$('tIn')?.value;
-  if(c&&(S.custom||!today)){const [h,m]=c.split(':').map(Number);const d=fromKey(view);d.setHours(h,m,0,0);if(today&&d.getTime()>Date.now()+60000)d.setDate(d.getDate()-1);return d.getTime()}
+  if(S.custom){const [h,m]=S.custom.split(':').map(Number),d=fromKey(S.day);d.setHours(h,m,0,0);if(d.getTime()>Date.now()+60000)d.setDate(d.getDate()-1);return d.getTime()}
   return Date.now()-(S.off||0)*60000;
 }
 function bindTime(){
   sheet.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{S.off=+b.dataset.off;S.custom='';sheet.querySelectorAll('[data-off]').forEach(x=>x.classList.toggle('on',x===b));$('tIn').value=''});
-  const t=$('tIn');if(t)t.oninput=()=>{S.custom=t.value;sheet.querySelectorAll('[data-off]').forEach(x=>x.classList.remove('on'))};
+  const t=$('tIn');if(t)t.oninput=()=>{S.custom=t.value;if(!t.value)S.off=0;sheet.querySelectorAll('[data-off]').forEach(x=>x.classList.toggle('on',!t.value&&+x.dataset.off===0))};
 }
 const noteBlock=()=>`<div class="lbl">Note (facultatif)</div><input type="text" id="note" maxlength="140" placeholder="Ex. a un peu régurgité" autocomplete="off">`;
 const head=(t,l)=>`<h3><span class="ico ${t}">${ICON[t]}</span>${l}</h3>`;
@@ -520,7 +592,12 @@ function openCouche(){
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
-function wake(e){const k=keyOf(e.ts);write(k,{e:{[e.id]:{end:Date.now()}}});buzz();toast('Réveil noté · dodo de '+dur(Date.now()-e.ts),null)}
+/* Le réveil ferme tous les dodos en cours (les deux téléphones peuvent en avoir ouvert un). */
+function wake(e){
+  const now=Date.now(),l=openSleeps().filter(x=>!oublie(x));if(!l.some(x=>x.id===e.id))l.push(e);
+  l.forEach(x=>write(keyOf(x.ts),{e:{[x.id]:{end:now}}}));buzz();
+  toast('Réveil noté · dodo de '+dur(now-e.ts),()=>{l.forEach(x=>write(keyOf(x.ts),{e:{[x.id]:{end:null}}}));toast('Réveil annulé',null)});
+}
 function openDodo(){
   const sl=ongoing();
   if(sl){
@@ -540,22 +617,52 @@ function openDodo(){
     close();addEntry(en)};
   $('cancel').onclick=close;scrim.classList.add('on');
 }
+/* Dernière prise de chaque soin. Aucune dose, aucun délai conseillé : seulement ce qui a été noté. */
+const norm=l=>String(l||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function lastSoins(){
+  const m=new Map();Object.keys(days).flatMap(entriesOf).filter(e=>e.t==='soin'&&(e.kind==='vitd'||e.kind==='med')).sort((a,b)=>b.ts-a.ts).forEach(e=>{const k=e.kind==='vitd'?'vitd':'m:'+norm(e.label);if(!m.has(k))m.set(k,e)});
+  const v=m.get('vitd');m.delete('vitd');return{vitd:v,meds:[...m.values()].slice(0,4)};
+}
+const vitdDu=k=>entriesOf(k).filter(e=>e.t==='soin'&&e.kind==='vitd').sort((a,b)=>a.ts-b.ts);
+const parQui=e=>whoOf(e)?' par '+whoOf(e):'';
+function addVitd(ts){
+  const deja=vitdDu(keyOf(ts)).at(-1),en={t:'soin',kind:'vitd',ts};
+  if(!deja){close();addEntry(en);return}
+  sheet.innerHTML=head('soin','Vitamine D déjà notée')+`<div class="note">Notée ${esc(jourHeure(deja.ts)+parQui(deja))}.</div>
+   <button class="save" id="non">Ne pas noter</button><button class="cancel" id="oui">Noter quand même</button>`;
+  $('non').onclick=close;$('oui').onclick=()=>{close();addEntry(en)};scrim.classList.add('on');
+}
 function openSoin(){
-  S={t:'soin',off:0};
+  S={t:'soin',off:0,kind:'med'};
+  const {vitd,meds}=lastSoins(),auj=keyOf(Date.now());
   sheet.innerHTML=head('soin','Soins et médicaments')+`
+   <div class="lbl">Dernières prises notées</div>
+   <ul class="last"><li><span><span><b>Vitamine D</b><small>${vitd?esc(jourHeure(vitd.ts)+parQui(vitd)):'jamais notée'}</small></span><em>${vitd&&keyOf(vitd.ts)===auj?"notée aujourd'hui":"pas notée aujourd'hui"}</em></span></li>
+   ${meds.map((e,i)=>`<li><button data-med="${i}" aria-label="Reprendre le nom ${esc(e.label)}"><span><b>${esc(e.label)}</b><small>${esc(jourHeure(e.ts)+parQui(e))}</small></span><em>${esc(ago(e.ts))}</em></button></li>`).join('')}</ul>
+   <p class="warnTxt">Dose et délai : suivez l'ordonnance et la notice, ou demandez au pharmacien.</p>
    ${timeBlock()}
    <div class="lbl">Une touche pour enregistrer</div>
    <div class="big3">${['vitd','bain','cordon'].map(v=>`<button class="chip" data-soin="${v}">${SOIN[v]}</button>`).join('')}</div>
-   <div class="lbl">Médicament ou autre soin</div>
-   <input type="text" id="soinL" maxlength="80" placeholder="Ex. Doliprane, sérum physiologique…" autocomplete="off">
-   <div class="lbl">Dose donnée (facultatif, recopiée de l'ordonnance)</div>
-   <input type="text" id="soinD" maxlength="60" placeholder="Telle qu'indiquée sur l'ordonnance" autocomplete="off">
+   <div class="lbl">Autre chose</div>
+   <div class="chips" style="margin-bottom:8px"><button class="chip on" data-sk="med">Médicament</button><button class="chip" data-sk="autre">Autre soin</button></div>
+   <input type="text" id="soinL" maxlength="80" aria-label="Nom du médicament ou du soin" placeholder="Nom, ex. Doliprane" autocomplete="off">
+   <div id="doseB"><div class="lbl">Dose donnée (facultatif, recopiée de l'ordonnance)</div>
+   <input type="text" id="soinD" maxlength="60" placeholder="Telle qu'indiquée sur l'ordonnance" autocomplete="off"></div>
    <button class="save" id="save">Enregistrer</button><button class="cancel" id="cancel">Annuler</button>`;
   bindTime();
-  sheet.querySelectorAll('[data-soin]').forEach(b=>b.onclick=()=>{const en={t:'soin',kind:b.dataset.soin,ts:tsFromSheet()};close();addEntry(en)});
-  $('save').onclick=()=>{const l=$('soinL').value.trim();if(!l){$('soinL').focus();return}const en={t:'soin',kind:'med',label:l,ts:tsFromSheet()};const d=$('soinD').value.trim();if(d)en.note=d;close();addEntry(en)};
+  const kindTo=k=>{S.kind=k;sheet.querySelectorAll('[data-sk]').forEach(x=>x.classList.toggle('on',x.dataset.sk===k));$('doseB').hidden=k!=='med';$('soinL').placeholder=k==='med'?'Nom, ex. Doliprane':'Ex. sérum physiologique'};
+  sheet.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>kindTo(b.dataset.sk));
+  sheet.querySelectorAll('[data-med]').forEach(b=>b.onclick=()=>{kindTo('med');$('soinL').value=meds[+b.dataset.med].label;$('soinL').scrollIntoView({block:'center'})});
+  sheet.querySelectorAll('[data-soin]').forEach(b=>b.onclick=()=>{const ts=tsFromSheet();if(b.dataset.soin==='vitd'){addVitd(ts);return}close();addEntry({t:'soin',kind:b.dataset.soin,ts})});
+  $('save').onclick=()=>{const l=$('soinL').value.trim();if(!l){$('soinL').focus();return}const en={t:'soin',kind:S.kind,label:l,ts:tsFromSheet()};const d=$('soinD').value.trim();if(d&&S.kind==='med')en.note=d;close();addEntry(en)};
   $('cancel').onclick=close;
   scrim.classList.add('on');
+}
+function openTheme(){
+  sheet.innerHTML=`<h3>Affichage</h3><div class="lbl">Sur ce téléphone</div><div class="big3">${[['auto','Auto'],['jour','Jour'],['nuit','Nuit']].map(([v,l])=>`<button class="chip${themeChoix()===v?' on':''}" data-th="${v}">${l}</button>`).join('')}</div>
+   <p class="warnTxt">Auto : mode nuit de 20 h à 7 h.</p><button class="cancel" id="cancel">Fermer</button>`;
+  sheet.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('baby-theme',b.dataset.th)}catch{}sheet.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b));appliquerTheme()});
+  $('cancel').onclick=close;scrim.classList.add('on');
 }
 async function shrink(file){
   const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file)});
@@ -572,7 +679,7 @@ function openEntry(id){
   if(e.t==='bib')extra=`<div class="lbl">Quantité (mL)</div><input type="number" id="eMl" inputmode="numeric" min="0" max="500" step="5" value="${+e.ml||0}">`;
   else if(e.t==='sein')extra=`<div class="lbl">Côté</div>${chips('side',SIDE,e.side)}<div class="lbl">Durée (min, facultatif)</div><input type="number" id="eMin" inputmode="numeric" min="0" max="120" value="${e.min||''}">`;
   else if(e.t==='couche')extra=`<div class="lbl">Contenu</div>${chips('kind',KIND,e.kind)}`;
-  else if(e.t==='soin'&&e.kind==='med')extra=`<div class="lbl">Médicament</div><input type="text" id="eLab" maxlength="80" value="${esc(e.label||'')}">`;
+  else if(e.t==='soin'&&(e.kind==='med'||e.kind==='autre'))extra=`<div class="lbl">${e.kind==='med'?'Médicament':'Soin'}</div><input type="text" id="eLab" maxlength="80" value="${esc(e.label||'')}">`;
   const tl=e.t==='dodo'?'Endormi à':'Heure';
   sheet.innerHTML=head(e.t,esc(d.b))+`<p style="margin:0;color:var(--mute);font-weight:700">${esc(fmtDay(k))} · ${esc(d.s)}${n?' · noté par '+esc(n):''}</p>
    ${e.photo?'<img id="ph" class="photoFull" alt="Photo de la couche">':''}
@@ -582,7 +689,7 @@ function openEntry(id){
    <div class="lbl">Note (facultatif)</div><input type="text" id="eNote" maxlength="200" value="${esc(e.note||'')}" autocomplete="off">
    <button class="save" id="eSave">Enregistrer les modifications</button>
    ${e.t==='dodo'&&!e.end?'<button class="save" id="wk" style="margin-top:8px">Il est réveillé maintenant</button>':''}
-   <div class="photoRow" style="margin-top:8px"><button class="cancel" id="del" style="color:#b0284f">Supprimer</button><button class="cancel" id="cancel">Fermer</button></div>`;
+   <div class="photoRow" style="margin-top:8px"><button class="cancel del" id="del">Supprimer</button><button class="cancel" id="cancel">Fermer</button></div>`;
   const sel={side:e.side,kind:e.kind};
   sheet.querySelectorAll('[data-side],[data-kind]').forEach(b=>b.onclick=()=>{const f=b.dataset.side!==undefined?'side':'kind';sel[f]=b.dataset[f];sheet.querySelectorAll(`[data-${f}]`).forEach(x=>x.classList.toggle('on',x===b))});
   if($('wk'))$('wk').onclick=()=>{close();wake(e)};
@@ -636,7 +743,7 @@ let sumText='';
 function renderSummary(){
   const t=keyOf(Date.now()),ks=[1,2,3,4,5,6,7].map(n=>addDays(t,-n)).reverse();
   const rows=ks.map(k=>{const es=entriesOf(k),b=es.filter(e=>e.t==='bib'),c=es.filter(e=>e.t==='couche');
-    return{k,ml:b.reduce((s,e)=>s+(+e.ml||0),0),bib:b.length,sein:es.filter(e=>e.t==='sein').length,couche:c.length,pipi:c.filter(e=>e.kind!=='caca').length,caca:c.filter(e=>e.kind!=='pipi').length,vitd:es.some(e=>e.t==='soin'&&e.kind==='vitd'),sleep:sleepMs(es),any:es.length>0}});
+    return{k,ml:b.reduce((s,e)=>s+(+e.ml||0),0),bib:b.length,sein:es.filter(e=>e.t==='sein').length,couche:c.length,pipi:c.filter(e=>e.kind!=='caca').length,caca:c.filter(e=>e.kind!=='pipi').length,vitd:es.some(e=>e.t==='soin'&&e.kind==='vitd'),sleep:sleepOn(k),any:es.length>0}});
   const act=rows.filter(r=>r.any),n=act.length||1,avg=f=>act.reduce((s,r)=>s+r[f],0)/n;
   $('bRange').textContent=act.length?`Du ${fromKey(ks[0]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} au ${fromKey(ks[6]).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} · moyenne sur ${act.length} jour${act.length>1?'s':''} renseigné${act.length>1?'s':''}`:"Pas encore de journée complète à résumer.";
   const tiles=[[Math.round(avg('ml'))+' mL','bus par jour'],[fr(avg('bib'),1),'biberons par jour'],[fr(avg('sein'),1),'tétées par jour'],[fr(avg('couche'),1),'couches par jour ('+fr(avg('caca'),1)+' avec selles)'],[dur(avg('sleep')),'de sommeil noté par jour']];
@@ -724,15 +831,14 @@ function openRdv(id){
   sheet.innerHTML=`<h3>${esc(r.title)}</h3>
    <p style="margin:0;color:var(--mute);font-weight:700">${esc(longDT(r.ts))} · ${r.dur>=60?(r.dur/60)+' h':(r.dur||30)+' min'}${r.place?'<br>'+esc(r.place):''}</p>
    <button class="gcal" id="gs" data-id="${esc(r.id)}"></button>
-   <div class="lbl">Note</div><textarea id="rN" maxlength="2000" placeholder="Questions, réponses du médecin, ordonnance…">${esc(r.note||'')}</textarea>
+   <div class="lbl">Note</div><textarea id="rN" maxlength="2000" placeholder="Questions, réponses du médecin, ordonnance…">${esc(r.note||'')}</textarea><p class="nstat" id="nS" role="status"></p>
    <div class="lbl">Photos</div>
    <div class="photoRow"><label class="photoBtn">📷 <span id="photoL">Ajouter une photo</span><input type="file" id="photoIn" accept="image/*" capture="environment" hidden></label></div>
    <div class="pgrid" id="pg">${(r.photos||[]).map(p=>`<img data-p="${esc(p)}" alt="Photo du rendez-vous">`).join('')}</div>
-   <button class="save" id="save">Enregistrer la note</button>
-   <div class="photoRow" style="margin-top:8px"><button class="cancel" id="edit">Modifier</button><button class="cancel" id="del" style="color:var(--rosey,#c0395f)">Supprimer</button></div>
+      <div class="photoRow" style="margin-top:8px"><button class="cancel" id="edit">Modifier</button><button class="cancel del" id="del">Supprimer</button></div>
    <button class="cancel" id="cancel">Fermer</button>`;
   sheet.querySelectorAll('#pg img').forEach(im=>db?.collection('photos').doc(im.dataset.p).get().then(s=>{if(s.exists)im.src=s.data().data}).catch(()=>{}));
-  $('pg').onclick=e=>{const im=e.target.closest('img');if(!im?.src)return;const v=document.createElement('div');v.className='scrim on';v.style.cssText='display:flex;align-items:center;z-index:20';v.innerHTML=`<img src="${im.src}" style="max-width:100%;max-height:100%">`;v.onclick=()=>v.remove();document.body.append(v)};
+  $('pg').onclick=e=>{const im=e.target.closest('img');if(!im?.src)return;const v=document.createElement('div');v.className='scrim on';v.id='photoVue';v.style.cssText='display:flex;align-items:center;z-index:20';v.innerHTML=`<img src="${im.src}" style="max-width:100%;max-height:100%">`;v.onclick=()=>v.remove();document.body.append(v)};
   paintGs(r);$('gs').onclick=()=>gSync(r);
   $('photoIn').onchange=async e=>{const f=e.target.files?.[0];if(!f||!db)return;$('photoL').textContent='Envoi…';
     try{const data=await shrink(f),pid=rid();db.collection('photos').doc(pid).set({data,ts:Date.now()}).catch(()=>showBanner("La photo n'a pas pu être enregistrée."));
@@ -740,10 +846,16 @@ function openRdv(id){
       r.photos=[...(r.photos||[]),pid];const im=document.createElement('img');im.src=data;im.dataset.p=pid;$('pg').append(im);toast('Photo ajoutée',null);renderRdv()}
     catch{showBanner("La photo n'a pas pu être enregistrée.")}
     $('photoL').textContent='Ajouter une photo';e.target.value=''};
-  $('save').onclick=()=>{const n=$('rN').value.trim();r.note=n;if(r.gcal)gSync(r);db?.collection('rdv').doc(id).set({note:n},{merge:true}).then(()=>toast('Note enregistrée',null)).catch(()=>showBanner("La note n'a pas pu être enregistrée."));renderRdv()};
-  $('edit').onclick=()=>openRdvForm(r);
-  $('del').onclick=()=>{close();const {id:_,eventId:__,...data}=r;rdvs=rdvs.filter(x=>x.id!==id);renderRdv();if(r.eventId)gSync(r,'delete');
-    db?.collection('rdv').doc(id).delete().then(()=>toast('Rendez-vous supprimé',()=>{const back={...data,gcal:false,upd:Date.now()};db.collection('rdv').doc(id).set(back).then(()=>gSync({...back,id}))})).catch(()=>showBanner("La suppression n'a pas abouti."))};
+  const ta=$('rN');let nt,sale=false,change=false;
+  const ecrire=()=>{clearTimeout(nt);if(!sale)return;sale=false;change=true;const n=ta.value.trim(),cur=rdvs.find(x=>x.id===id);r.note=n;if(cur)cur.note=n;
+    db?.collection('rdv').doc(id).set({note:n},{merge:true}).catch(()=>showBanner("La note n'a pas pu être enregistrée."));
+    if($('nS'))$('nS').textContent=navigator.onLine?'Note enregistrée':'Enregistrée sur ce téléphone, envoi au retour du réseau'};
+  ta.oninput=()=>{sale=true;$('nS').textContent='…';clearTimeout(nt);nt=setTimeout(ecrire,600)};
+  noteFlush=()=>{ecrire();if(document.hidden||!change)return;change=false;const cur=rdvs.find(x=>x.id===id);if(cur?.gcal)gSync(cur);if(!$('rdvView').hidden)renderRdv()};
+  $('edit').onclick=()=>{noteFlush();noteFlush=()=>{};openRdvForm(rdvs.find(x=>x.id===id)||r)};
+  $('del').onclick=()=>{ecrire();noteFlush=()=>{};close();const {id:_,eventId:__,...data}=r;jeterPhotos(r.photos||[]);rdvs=rdvs.filter(x=>x.id!==id);renderRdv();if(r.eventId)gSync(r,'delete');
+    db?.collection('rdv').doc(id).delete().catch(()=>showBanner("La suppression n'a pas abouti."));
+    toast('Rendez-vous supprimé',()=>{garderPhotos(r.photos||[]);const back={...data,gcal:false,upd:Date.now()};db?.collection('rdv').doc(id).set(back).catch(()=>showBanner("Le rendez-vous n'a pas pu être rétabli."));gSync({...back,id})})};
   $('cancel').onclick=close;
   scrim.classList.add('on');
 }
@@ -770,20 +882,7 @@ let tt;
 function toast(msg,undo){
   $('toastT').textContent=msg;$('toastB').style.display=undo?'':'none';
   $('toastB').onclick=()=>{$('toast').classList.remove('on');undo&&undo()};
-  const t=$('toast');t.classList.remove('poof');clearTimeout(tt);clearTimeout(t._p);t.classList.add('on');tt=setTimeout(poof,undo?3000:2500);
-}
-/* La bulle disparaît en petit nuage qui éclate */
-function poof(){
-  const t=$('toast');if(!t.classList.contains('on'))return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){t.classList.remove('on');return}
-  const r=t.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  const cols=['#ffc6a5','#d9c6ff','#a9d4ff','#ffb3c8','#ffe08a','#ffffff'];
-  for(let i=0;i<14;i++){
-    const p=document.createElement('i');p.className='puff';const a=(i/14)*Math.PI*2+Math.random()*.4,d=40+Math.random()*50,z=14+Math.random()*22;
-    p.style.cssText=`left:${cx+(Math.random()-.5)*r.width*.8}px;top:${cy+(Math.random()-.5)*r.height*.6}px;width:${z}px;height:${z}px;background:${cols[i%cols.length]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.7-10}px`;
-    document.body.append(p);setTimeout(()=>p.remove(),750);
-  }
-  t.classList.add('poof');t._p=setTimeout(()=>{t.classList.remove('on','poof')},380);
+  $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?10000:2500);
 }
 function netState(){$('offline').hidden=navigator.onLine;if(navigator.onLine&&db){tried.clear();autoSync()}}
 addEventListener('online',netState);addEventListener('offline',netState);setTimeout(netState,0);
@@ -792,8 +891,10 @@ function showBanner(m){const b=$('banner');b.textContent=m;b.style.display=m?'bl
 
 /* ---------- events ---------- */
 $('aBib').onclick=openBib;$('aSein').onclick=openSein;$('aCouche').onclick=openCouche;$('aSoin').onclick=openSoin;$('aDodo').onclick=openDodo;
+$('oubliB').onclick=()=>{view=$('oubli').dataset.k;render();openEntry($('oubli').dataset.id)};
+$('oubliOui').onclick=()=>{write($('oubli').dataset.k,{e:{[$('oubli').dataset.id]:{ok:Date.now()}}});render()};
 $('wakeB').onclick=()=>{const sl=ongoing();if(sl)wake(sl)};
-$('remindB').onclick=()=>addEntry({t:'soin',kind:'vitd',ts:Date.now()});
+$('remindB').onclick=()=>addVitd(Date.now());
 $('prev').onclick=()=>{view=addDays(view,-1);ensureDay(view);render()};
 $('next').onclick=()=>{const t=keyOf(Date.now());if(view<t){view=addDays(view,1);render()}};
 $('toToday').onclick=()=>{view=keyOf(Date.now());render()};
@@ -801,8 +902,13 @@ const showDays=on=>{$('dayView').hidden=on;$('daysView').hidden=!on;if(on)render
 $('toDays').onclick=()=>showDays(true);$('back').onclick=$('back2').onclick=()=>showDays(false);
 $('days').onclick=e=>{const b=e.target.closest('[data-k]');if(b){view=b.dataset.k;ensureDay(view);showDays(false);render()}};
 $('list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openEntry(b.dataset.id)};
-setInterval(renderHeader,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+/* Retour à aujourd'hui : à chaque réouverture de l'app et au passage de minuit (sauf si une fenêtre de saisie est ouverte). */
+let jour=keyOf(Date.now());
+const revenir=()=>{if(!scrim.classList.contains('on'))view=keyOf(Date.now())};
+setInterval(()=>{appliquerTheme();viderPhotos();const t=keyOf(Date.now());if(t!==jour){if(view===jour)revenir();if(!scrim.classList.contains('on'))jour=t;render()}else renderHeader()},30000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){noteFlush();return}appliquerTheme();revenir();render()});
+addEventListener('pagehide',()=>noteFlush());
+$('themeB').onclick=openTheme;
 addEventListener('claude:export',e=>e.detail.setRows('#list',Object.keys(days).sort().flatMap(k=>entriesOf(k).reverse().map(x=>({Jour:k,Heure:hm(x.ts),Type:desc(x).s,Détail:desc(x).b,Note:x.note||''})))));
 
 /* ---------- data ---------- */
@@ -841,6 +947,7 @@ route();
 (async()=>{
   db=await openDb();
   if(!db){loaded=true;render();return}
+  viderPhotos();
   const timer=setTimeout(()=>navigator.onLine&&showBanner("Le carnet ne répond pas encore. Les données s'afficheront dès que la connexion revient."),10000);
   db.collection('days').orderBy('date','desc').limit(400).onSnapshot(snap=>{
     const next={};snap.docs.forEach(d=>{next[d.id]=d.data()});
