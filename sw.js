@@ -1,9 +1,9 @@
 // Baby Note : garde l'app complète sur le téléphone pour qu'elle s'ouvre même sans réseau.
 // Tous les fichiers nécessaires sont copiés dès l'installation. Changer CACHE à chaque mise à jour.
-const CACHE = 'baby-note-v9';
+const CACHE = 'baby-note-v10';
 const POLICES = 'baby-note-polices';   // conservé d'une version à l'autre
 const CORE = ['./', './index.html', './config.js', './vendor/firebase-app-compat.js', './vendor/firebase-firestore-compat.js',
-  './manifest.json', './logo-bb.svg', './logo-bb-192.png', './logo-bb-512.png'];
+  './manifest.json', './logo-bebe.svg', './logo-bebe-192.png', './logo-bebe-512.png', './logo-bebe-plein-192.png', './logo-bebe-plein-512.png'];
 const EXTERNES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
